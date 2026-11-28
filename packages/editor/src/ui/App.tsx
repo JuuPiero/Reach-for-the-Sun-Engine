@@ -155,6 +155,17 @@ export function App() {
       items: () => [
         { label: 'Project Settings…', action: () => setSettingsOpen(true) },
         { label: 'Refresh Assets', action: () => void editor.refreshFiles() },
+        { label: 'Export Package…', action: () => void editor.exportPackage([editor.selectedAsset ?? editor.assetFolder]), disabled: false },
+        {
+          label: 'Import Package…',
+          action: () => {
+            const i = document.createElement('input');
+            i.type = 'file';
+            i.accept = '.rspackage';
+            i.onchange = () => i.files?.[0] && void editor.importPackage(i.files[0]);
+            i.click();
+          },
+        },
         { separator: true },
         { label: 'Build Game (Web)', action: () => void editor.buildGame() },
       ],

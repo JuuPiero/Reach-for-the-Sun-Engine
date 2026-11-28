@@ -855,6 +855,31 @@ export class Editor {
     return hits;
   }
 
+  // ---- .rspackage export / import -----------------------------------------------------------------------------------
+  /** Downloads an .rspackage of these assets / folders and everything they reference. */
+  async exportPackage(paths: string[], name?: string): Promise<string[]> {
+    const { api } = await import('./client');
+    const { blob, files } = await api.exportPackage(paths);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${name ?? paths[0]?.split('/').pop()?.replace(/\.(\w+\.)?\w+$/, '') ?? 'Assets'}.rspackage`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    Debug.log(`Exported ${files.length} files:\n${files.join('\n')}`);
+    return files;
+  }
+  /** Imports an .rspackage (asks before overwriting files that differ). */
+  async importPackage(file: Blob): Promise<void> {
+    const { api } = await import('./client');
+    const dry = await api.importPackage(file, false);
+    const conflicts = dry.filter((f) => f.status === 'conflict');
+    const overwrite = conflicts.length > 0 && confirm(`${conflicts.length} file(s) already exist with different content:\n${conflicts.map((f) => f.path).join('\n')}\n\nOverwrite them?`);
+    const done = await api.importPackage(file, true, overwrite);
+    await this.refreshFiles();
+    const count = (s: string) => done.filter((f) => f.status === s).length;
+    Debug.log(`Imported package: ${count('new')} new, ${count('overwritten')} overwritten, ${count('same')} unchanged, ${count('conflict')} kept`);
+  }
+
   // ---- animation clips (.anim.json) -------------------------------------------------------------------------------------
   /** New empty clip asset (loaded + shared). */
   async createClip(dir = this.assetFolder, base = 'NewAnimation'): Promise<string> {

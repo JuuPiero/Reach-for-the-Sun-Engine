@@ -10,7 +10,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [~] onEnable / onDisable callbacks (enabled flag exists, no callbacks)
 - [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges
 - [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
-- [~] Inspector buttons for component methods (`TypeOptions.buttons`); no `@showIf` groups / custom drawers / custom inspectors yet
+- [~] Inspector buttons (`TypeOptions.buttons`, `@button` on script methods), `visibleIf` / headers; no groups / custom drawers / custom inspectors yet
 - [x] UserData (≈ ScriptableObject) with create menu, shared instance per file
 - [x] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke`, coroutines (`startCoroutine` with generators) — no Awaitable with cancellation tokens
 - [x] Tween (numbers / Vector3 / Color3 fields)
@@ -20,7 +20,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [ ] Resources-like loading by name (`Assets.load*` by path exists)
 - [ ] TextAsset / JSON / binary assets
 - [ ] Editor scripting API (menu items, custom windows, IMGUI)
-- [ ] Packages (npm-based engine packages, package manager window, `.rspackage` export / import)
+- [~] `.rspackage` export (with dependencies) / import; engine packages are workspace packages (@rs/navigation, @rs/gameplay) — no npm package manager window yet
 - [ ] C# / visual scripting
 
 ## Scenes / prefabs

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import { PROJECT_FILE, readProject, resolveInProject, toPosix } from '../../runtime/vite/project';
+import { collectPackage, importPackage, readPackage, writePackage } from './rsPackage';
 
 /**
  * Editor API on the dev server (`/__rs/api/...`), project-relative posix paths, everything confined to the project:
@@ -10,6 +11,7 @@ import { PROJECT_FILE, readProject, resolveInProject, toPosix } from '../../runt
  *   GET  project               → rs.project.json (defaults filled)
  *   PUT  file?path=            body = file content (folders created)
  *   POST mkdir?path=           POST delete?path=        POST rename { from, to }
+ *   POST package/export { paths } → .rspackage bytes (gzip)   POST package/import?apply=1&overwrite=1 body = package → statuses
  */
 export function projectApiPlugin(projectRoot: string): Plugin {
   const root = path.resolve(projectRoot);
@@ -87,6 +89,19 @@ export function projectApiPlugin(projectRoot: string): Plugin {
             fs.mkdirSync(path.dirname(b), { recursive: true });
             fs.renameSync(a, b);
             return send(res, 200, { ok: true });
+          }
+          if (route === 'package/export' && req.method === 'POST') {
+            const { paths } = JSON.parse((await readBody(req)).toString('utf8')) as { paths: string[] };
+            const files = collectPackage(root, paths);
+            const buf = writePackage(root, files);
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/octet-stream');
+            res.setHeader('X-Rs-Files', encodeURIComponent(JSON.stringify(files)));
+            return res.end(buf);
+          }
+          if (route === 'package/import' && req.method === 'POST') {
+            const files = readPackage(await readBody(req));
+            return send(res, 200, { files: importPackage(root, files, url.searchParams.get('apply') === '1', url.searchParams.get('overwrite') === '1') });
           }
           send(res, 404, { error: `unknown route ${req.method} ${route}` });
         } catch (e) {

@@ -269,6 +269,11 @@ camera orbit (giữ chuột phải để xoay) qua VirtualCamera + CameraBrain. 
   mọi object đã chọn; một lần Undo hoàn tác cả nhóm.
 - **Undo cho asset**: sửa UserData / Material trong Inspector, sửa Motion FSM, sửa clip animation đều Undo / Redo được (file
   được ghi lại theo).
+- **Gói asset `.rspackage`**: chuột phải asset / thư mục ▸ Export Package… (hoặc Project ▸ Export Package…) tải về một file
+  `.rspackage` gồm asset đó và mọi thứ nó tham chiếu (material, texture, script của component, UserData, model glTF…);
+  Project ▸ Import Package… chép vào đúng đường dẫn cũ (file đã có giống hệt thì bỏ qua, khác nội dung thì hỏi có ghi đè không).
+- **Nút trong Inspector cho script**: `@button('Tạo lại') rebuild() { … }` (import `button` từ '@rs/core') hiện một nút cuối
+  component; bấm trong edit mode, Undo được.
 - **Tìm tham chiếu**: chuột phải object ▸ Find References In Scene (lọc Hierarchies: `ref:<id>`), chuột phải asset ▸ Find
   References In Scene (`asset:<đường dẫn>`) / In Project (danh sách file nhắc tới asset, in ra Console).
 - Scene đang mở bị sửa từ ngoài (editor khác, git…): tự nạp lại nếu chưa có thay đổi chưa lưu, nếu có thì Console cảnh báo

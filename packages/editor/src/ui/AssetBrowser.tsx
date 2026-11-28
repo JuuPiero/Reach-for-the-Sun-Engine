@@ -93,6 +93,7 @@ export function AssetBrowser() {
       { label: 'Copy Path', action: () => void navigator.clipboard?.writeText(p) },
       { label: 'Find References In Scene', action: () => window.dispatchEvent(new CustomEvent('rs:search', { detail: `asset:${p}` })) },
       { label: 'Find References In Project', action: () => void editor.findAssetReferences(p) },
+      { label: 'Export Package…', action: () => void editor.exportPackage([p]) },
       { separator: true },
       { label: 'Delete', shortcut: 'Del', action: () => void editor.deleteAsset(p) },
     ]);

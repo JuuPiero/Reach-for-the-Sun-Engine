@@ -294,6 +294,13 @@ installs a one-shot key hook consumed by the DOM keydown handler (and `_simulate
 `PlayerInput` (components/playerInput.ts) polls the action table every update in table order and sends messages to the object's
 other components (axis messages only on value changes).
 
+## 9k. Packages and Inspector buttons (milestone 17)
+- editor/server/rsPackage.ts: `.rspackage` = gzip JSON `{ format: 1, kind: 'rspackage', files: [{ path, data }] }`; export follows
+  `Assets/...` strings, `"type": "<Class>"` → the script exporting that class, relative script imports, glTF URIs; import keeps
+  paths (new / same / conflict / overwritten). Routes `POST /__rs/api/package/export | import` (projectApi.ts), client
+  `api.exportPackage / importPackage`, `editor.exportPackage(paths)` (download) / `importPackage(blob)` (dry run → confirm overwrite).
+- reflection `@button(label?)` method decorator + `getButtons(ctor)` (TypeOptions.buttons first); the Inspector draws them.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

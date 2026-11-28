@@ -44,6 +44,27 @@ export interface FieldInfo extends FieldOptions {
 
 const declared = new WeakMap<object, FieldInfo[]>();
 
+const buttonMeta = new WeakMap<object, { label: string; method: string; tooltip?: string }[]>();
+/**
+ * A button for this method in the Inspector (edit mode, one undo step): `@button('Rebuild') rebuild() { … }` on a script.
+ * Engine components declare theirs in `TypeOptions.buttons`.
+ */
+export function button(label?: string, tooltip?: string) {
+  return (proto: object, method: string) => {
+    let list = buttonMeta.get(proto);
+    if (!list) buttonMeta.set(proto, (list = []));
+    if (!list.some((b) => b.method === method)) list.push({ label: label ?? niceName(method), method, tooltip });
+  };
+}
+/** Inspector buttons of a class: TypeOptions.buttons + `@button` methods (base classes first). */
+export function getButtons(ctor: Function): { label: string; method: string; tooltip?: string }[] {
+  const out = [...(Types.of(ctor)?.options.buttons ?? [])];
+  const chain: object[] = [];
+  for (let p = ctor.prototype; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) chain.unshift(p);
+  for (const p of chain) for (const b of buttonMeta.get(p) ?? []) if (!out.some((x) => x.method === b.method)) out.push(b);
+  return out;
+}
+
 /** Marks a member as a serialized / inspected field (RE's script fields). */
 export function field(options: FieldOptions = {}) {
   return (proto: object, name: string) => {

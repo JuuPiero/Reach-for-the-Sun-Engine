@@ -28,5 +28,13 @@ export const api = {
   mkdir: async (path: string) => json(await fetch(`/__rs/api/mkdir?path=${q(path)}`, { method: 'POST' })),
   remove: async (path: string) => json(await fetch(`/__rs/api/delete?path=${q(path)}`, { method: 'POST' })),
   rename: async (from: string, to: string) => json(await fetch('/__rs/api/rename', { method: 'POST', body: JSON.stringify({ from, to }) })),
+  /** Package of these files / folders + their dependencies: the gzip bytes and the file list. */
+  exportPackage: async (paths: string[]) => {
+    const r = await fetch('/__rs/api/package/export', { method: 'POST', body: JSON.stringify({ paths }) });
+    if (!r.ok) throw new Error(`export: HTTP ${r.status}`);
+    return { blob: await r.blob(), files: JSON.parse(decodeURIComponent(r.headers.get('X-Rs-Files') ?? '%5B%5D')) as string[] };
+  },
+  importPackage: async (data: Blob, apply: boolean, overwrite = false) =>
+    (await json<{ files: { path: string; status: 'new' | 'same' | 'conflict' | 'overwritten' }[] }>(await fetch(`/__rs/api/package/import?apply=${apply ? 1 : 0}&overwrite=${overwrite ? 1 : 0}`, { method: 'POST', body: data }))).files,
   build: async () => json<{ ok: boolean; outDir: string; files: { file: string; bytes: number }[]; ms: number; report: string; modules: string[]; stripped: string[]; excludedFiles: number }>(await fetch('/__rs/api/build', { method: 'POST' })),
 };

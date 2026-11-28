@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioEngine, MissingComponent, Physics, Quaternion, Types, Vector3, eulerDegFromQuat, quatFromEulerDeg, scriptTypes, type Component, type GameObject, type Material } from '@rs/core';
+import { AudioEngine, getButtons, MissingComponent, Physics, Quaternion, Types, Vector3, eulerDegFromQuat, quatFromEulerDeg, scriptTypes, type Component, type GameObject, type Material } from '@rs/core';
 import { editor } from '../editor/Editor';
 import { assetVisual, Icons } from './icons';
 import { FrameButtons } from './Frame';
@@ -493,9 +493,9 @@ function ComponentView({ c, others }: { c: Component; others: Component[] }) {
       ) : (
         editor.fieldsOf(c).filter((f) => !f.hidden && (!f.visibleIf || f.visibleIf(c))).map((f) => <FieldRow key={f.name} target={c} f={f} others={others} />)
       )}
-      {info?.options.buttons?.length ? (
+      {getButtons(c.constructor).length ? (
         <div className="rs-comp-buttons">
-          {info.options.buttons.map((b) => (
+          {getButtons(c.constructor).map((b) => (
             <button
               key={b.method}
               className="rs-btn small"

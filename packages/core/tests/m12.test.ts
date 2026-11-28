@@ -84,3 +84,17 @@ test('coroutines: frames, seconds, promises, nested generators, stopCoroutine / 
   assert.equal(n, m, 'all stopped');
   scene.end();
 });
+
+test('@button: script methods become Inspector buttons (after TypeOptions.buttons, base classes first)', async () => {
+  const { button, getButtons, Types } = await import('@rs/core');
+  class Base extends Behavior {
+    @button('Reset All')
+    resetAll(): void {}
+  }
+  class Tool extends Base {
+    @button()
+    rebuildMesh(): void {}
+  }
+  Types.register(Tool, 'ButtonTool', 'component', { buttons: [{ label: 'Bake', method: 'bake' }] });
+  assert.deepEqual(getButtons(Tool).map((b) => `${b.label}:${b.method}`), ['Bake:bake', 'Reset All:resetAll', 'Rebuild Mesh:rebuildMesh']);
+});
