@@ -1,7 +1,7 @@
 import { Application, Assets, Debug, Input, loadScene, SaveData, SceneManager, Screen, type Scene } from '@rs/core';
 import { BabylonBackend } from '@rs/render-babylon';
 import { initPhysics } from 'virtual:rs/physics';
-import { UIRenderer } from './UIRenderer';
+import { RuntimeModules, type UIOverlayLike } from './modules';
 
 /**
  * Runs scenes in a canvas: play mode lifecycle, Babylon rendering, the UI overlay, scene switching (SceneManager.load), one
@@ -9,7 +9,7 @@ import { UIRenderer } from './UIRenderer';
  */
 export class Player {
   readonly backend: BabylonBackend;
-  readonly ui: UIRenderer;
+  readonly ui: UIOverlayLike | null;
   scene: Scene | null = null;
   private raf = 0;
   private last = 0;
@@ -23,7 +23,7 @@ export class Player {
     this.backend = new BabylonBackend(canvas);
     const host = canvas.parentElement ?? document.body;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    this.ui = new UIRenderer(host, { interactive: () => true });
+    this.ui = RuntimeModules.ui ? new RuntimeModules.ui(host, { interactive: () => true }) : null;
     Input.attach(canvas);
     SaveData.namespace = projectName;
     window.addEventListener('resize', this.onResize);
@@ -52,7 +52,7 @@ export class Player {
         Debug.error(e);
       }
       this.backend.sync(scene);
-      this.ui.sync(scene);
+      this.ui?.sync(scene);
       this.backend.render();
       if (this.pending) void this.switchScene();
     };
@@ -88,7 +88,7 @@ export class Player {
     this.scene?.end();
     Input.detach();
     window.removeEventListener('resize', this.onResize);
-    this.ui.dispose();
+    this.ui?.dispose();
     this.backend.dispose();
   }
 

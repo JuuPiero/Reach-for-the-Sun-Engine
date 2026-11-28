@@ -1,3 +1,5 @@
+// every optional render module (shapes, models, particles, environment, post, shadows, debug lines, picking)
+import '../../render-babylon/src/all';
 import 'virtual:rs/scripts';
 import { createRoot } from 'react-dom/client';
 import { editor } from './editor/Editor';

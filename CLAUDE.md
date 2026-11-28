@@ -125,6 +125,15 @@ scripts/e2e/             headless Chrome driver (driver.mjs) + editor / game che
   reload it), e.g. `readProject`.
 - Linked folders (Folder.scenePath): in-memory editor snapshots must use `serializeScene(scene, { inlineLinked: true })` (the
   `INLINE` constant in Editor.ts) or undo / Stop lose the linked content; files use the plain call and `serializeLinkedFolder`.
+- Build stripping (docs/ai/architecture.md §3a): game builds ship only what `makeBuildPlan` reaches from the Build Settings
+  scenes. A new renderer feature with heavy Babylon imports must be an optional module (`RenderModules` in
+  render-babylon/src/modules.ts + `MODULE_FILES` + a decision in buildPlan.ts + `all.ts`), never a static import of
+  BabylonBackend. Game cameras are `TargetCamera` (FreeCamera's inputs cost ~100 KB). Check with
+  `node scripts/rs.mjs build <project> --scenes <one scene> --verbose` (Build/build-report.txt).
+- esbuild (Vite's TS transform) drops unused *named* imports: a module imported for its side effects needs a bare
+  `import 'x';` (main.ts does this for `virtual:rs/modules`).
+- Builds from Git Bash: run node from `/F/...` (upper-case drive). From `/f/...` Vite's html-inline-proxy fails ("No matching
+  HTML proxy module found") because the drive letter case differs between ids.
 - Game builds rewrite Rapier's inlined base64 WASM into an emitted `.wasm` asset (rsProjectPlugin `transform`): keep the regex in
   sync when upgrading `@dimforge/rapier3d-compat` (the build warns if it no longer matches).
 - Nested prefabs: don't flatten when writing prefab files — use `serializePrefabTree` (keeps nested instances compact). Ids

@@ -28,5 +28,5 @@ export const api = {
   mkdir: async (path: string) => json(await fetch(`/__rs/api/mkdir?path=${q(path)}`, { method: 'POST' })),
   remove: async (path: string) => json(await fetch(`/__rs/api/delete?path=${q(path)}`, { method: 'POST' })),
   rename: async (from: string, to: string) => json(await fetch('/__rs/api/rename', { method: 'POST', body: JSON.stringify({ from, to }) })),
-  build: async () => json<{ ok: boolean; outDir: string; files: { file: string; bytes: number }[]; ms: number }>(await fetch('/__rs/api/build', { method: 'POST' })),
+  build: async () => json<{ ok: boolean; outDir: string; files: { file: string; bytes: number }[]; ms: number; report: string; modules: string[]; stripped: string[]; excludedFiles: number }>(await fetch('/__rs/api/build', { method: 'POST' })),
 };

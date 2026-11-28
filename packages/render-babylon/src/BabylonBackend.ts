@@ -3,37 +3,23 @@ import { Scene as BScene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh as BMesh } from '@babylonjs/core/Meshes/mesh';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
-import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
-import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { DirectionalLight as BDirectionalLight } from '@babylonjs/core/Lights/directionalLight';
-import { PointLight as BPointLight } from '@babylonjs/core/Lights/pointLight';
-import { SpotLight as BSpotLight } from '@babylonjs/core/Lights/spotLight';
-import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import type { DirectionalLight as BDirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import type { PointLight as BPointLight } from '@babylonjs/core/Lights/pointLight';
+import type { SpotLight as BSpotLight } from '@babylonjs/core/Lights/spotLight';
+import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { Light } from '@babylonjs/core/Lights/light';
-import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
-import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
-import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Camera as BCamera } from '@babylonjs/core/Cameras/camera';
-import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
-import '@babylonjs/loaders/glTF';
-import '@babylonjs/core/Culling/ray';
 import { Color3, Color4, Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math';
 import { AmbientLight, Application, Assets, Camera, Debug, DirectionalLight, Environment, Mesh, Motion, ParticleSystem, PointLight, SpotLight, type GameObject, type Material as RSMaterial, type Scene } from '@rs/core';
 import type { Material as BMaterial } from '@babylonjs/core/Materials/material';
 import { MaterialCache } from './materials';
-import { EnvironmentRenderer } from './environment';
-import { syncParticles, type ParticleEntry } from './particles';
-import { DebugLineRenderer } from './debugLines';
+import { missingModule, RenderModules, type DebugLinesLike, type EnvironmentLike, type ParticleEntryLike, type ShadowGeneratorLike } from './modules';
+import { Color4 as BColor4 } from '@babylonjs/core/Maths/math.color';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
-import '@babylonjs/core/Animations/animatable';
 
 /**
  * Babylon.js renderer of RS Engine scenes. The scene owns no Babylon objects: every frame `sync(scene)` creates / updates /
@@ -57,9 +43,9 @@ interface Entry {
   node: TransformNode;
   gen: number;
   mesh?: MeshEntry;
-  particles?: ParticleEntry;
-  light?: { comp: object; light: Light; shadows: ShadowGenerator | null };
-  camera?: { comp: Camera; camera: FreeCamera };
+  particles?: ParticleEntryLike;
+  light?: { comp: object; light: Light; shadows: ShadowGeneratorLike | null };
+  camera?: { comp: Camera; camera: TargetCamera };
 }
 
 export interface SyncOptions {
@@ -86,12 +72,12 @@ export class BabylonBackend {
   private gen = 0;
   private readonly containers = new Map<string, Promise<AssetContainer | null>>();
   private readonly materials: MaterialCache;
-  private readonly environment: EnvironmentRenderer;
-  private readonly debugLines: DebugLineRenderer;
-  private readonly fallbackCamera: FreeCamera;
+  private readonly environment: EnvironmentLike | null;
+  private readonly debugLines: DebugLinesLike | null;
+  private readonly fallbackCamera: TargetCamera;
   private defaultLight: HemisphericLight | null = null;
   /** Main camera of the scene in the last sync (play view), null if none. */
-  mainCamera: FreeCamera | null = null;
+  mainCamera: TargetCamera | null = null;
   /** Count of models still loading (tests wait for 0). */
   pendingLoads = 0;
 
@@ -99,11 +85,11 @@ export class BabylonBackend {
     this.engine = new Engine(canvas, opts.antialias ?? true, { preserveDrawingBuffer: opts.preserveDrawingBuffer ?? true, stencil: true }, true);
     this.scene = new BScene(this.engine);
     this.scene.useRightHandedSystem = false;
-    this.fallbackCamera = new FreeCamera('__fallback', new Vector3(0, 2, -8), this.scene);
+    this.fallbackCamera = new TargetCamera('__fallback', new Vector3(0, 2, -8), this.scene);
     this.fallbackCamera.setTarget(Vector3.Zero());
     this.materials = new MaterialCache(this.scene);
-    this.environment = new EnvironmentRenderer(this.scene);
-    this.debugLines = new DebugLineRenderer(this.scene);
+    this.environment = RenderModules.environment ? new RenderModules.environment(this.scene) : null;
+    this.debugLines = RenderModules.debugLines ? new RenderModules.debugLines(this.scene) : null;
   }
 
   /** The node mirroring a GameObject (gizmos attach to it). */
@@ -123,9 +109,9 @@ export class BabylonBackend {
     let clear: Color3 | null = null;
     let env: Environment | null = null;
     this.materials.beginFrame();
-    this.materials.reflection = this.environment.reflection; // last frame's sky (the Environment is found during the walk)
+    this.materials.reflection = this.environment?.reflection ?? null; // last frame's sky (the Environment is found during the walk)
     const pf = { playing: opts.playing ?? true, timeScale: opts.timeScale ?? Application.timeScale, dt: opts.dt ?? Application.unscaledDeltaTime, texture: (p: string) => this.materials.texture(p) };
-    const shadowGens: ShadowGenerator[] = [];
+    const shadowGens: ShadowGeneratorLike[] = [];
     const casters: AbstractMesh[] = [];
     const receivers: AbstractMesh[] = [];
     for (const go of scene.allGameObjects()) {
@@ -157,16 +143,18 @@ export class BabylonBackend {
       if (light) {
         const on = active && light.enabled;
         this.syncLight(e, light, t.worldMatrix);
-        e.light!.light.setEnabled(on);
-        if (on) {
-          lights++;
-          if (e.light!.shadows) shadowGens.push(e.light!.shadows);
+        if (e.light) {
+          e.light.light.setEnabled(on);
+          if (on) {
+            lights++;
+            if (e.light.shadows) shadowGens.push(e.light.shadows);
+          }
         }
       } else if (e.light) this.disposeLight(e);
       const cam = go.getComponent(Camera);
       if (cam) {
         if (!e.camera) {
-          const c = new FreeCamera(`cam:${go.id}`, Vector3.Zero(), this.scene);
+          const c = new TargetCamera(`cam:${go.id}`, Vector3.Zero(), this.scene);
           c.rotationQuaternion = new Quaternion();
           e.camera = { comp: cam, camera: c };
         }
@@ -185,8 +173,9 @@ export class BabylonBackend {
         e.camera = undefined;
       }
       const ps = go.getComponent(ParticleSystem);
-      if (ps) e.particles = syncParticles(this.scene, e.node, ps, e.particles, visible && ps.enabled, pf);
-      else if (e.particles) {
+      if (ps && RenderModules.particles) e.particles = RenderModules.particles.sync(this.scene, e.node, ps, e.particles, visible && ps.enabled, pf);
+      else if (ps) missingModule('particles', 'ParticleSystem');
+      if (!ps && e.particles) {
         e.particles.ps.dispose(false);
         e.particles = undefined;
       }
@@ -211,17 +200,29 @@ export class BabylonBackend {
     // lights / camera / background
     if (opts.defaultLight && lights === 0) {
       if (!this.defaultLight) {
-        this.defaultLight = new HemisphericLight('__default', new Vector3(0.3, 1, -0.4), this.scene);
-        this.defaultLight.intensity = 0.9;
+        const make = RenderModules.lights.Ambient;
+        if (make) {
+          this.defaultLight = make('__default', this.scene) as HemisphericLight;
+          this.defaultLight.direction.set(0.3, 1, -0.4);
+          this.defaultLight.intensity = 0.9;
+        }
       }
-      this.defaultLight.setEnabled(true);
+      this.defaultLight?.setEnabled(true);
     } else this.defaultLight?.setEnabled(false);
     const camera = opts.camera ?? this.mainCamera ?? this.fallbackCamera;
     if (this.scene.activeCamera !== camera) this.scene.activeCamera = camera;
-    this.environment.noPost = !!opts.noPost;
-    this.scene.clearColor = this.environment.sync(env, camera, clear ?? new Color3(0.16, 0.17, 0.2));
+    const cc = clear ?? new Color3(0.16, 0.17, 0.2);
+    if (this.environment) {
+      this.environment.noPost = !!opts.noPost;
+      this.scene.clearColor = this.environment.sync(env, camera, cc);
+    } else {
+      if (env) missingModule('environment', 'Environment');
+      this.scene.clearColor = new BColor4(cc.r, cc.g, cc.b, 1);
+    }
     this.materials.prune();
-    this.debugLines.sync((opts.debugLines ?? Debug.showLines) ? Debug._lines : []);
+    const lines = (opts.debugLines ?? Debug.showLines) ? Debug._lines : [];
+    if (this.debugLines) this.debugLines.sync(lines);
+    else if (lines.length) missingModule('debugLines', 'Debug.drawLine');
     void receivers;
   }
 
@@ -235,6 +236,10 @@ export class BabylonBackend {
 
   /** GameObject under a view point (CSS px). `accept` skips objects (the editor's locked ones) and picks what is behind. */
   pick(x: number, y: number, accept?: (go: GameObject) => boolean): GameObject | null {
+    if (!RenderModules.picking) {
+      missingModule('picking', 'BabylonBackend.pick');
+      return null;
+    }
     const ownerOf = (m: AbstractMesh): GameObject | null => {
       let n: AbstractMesh | null = m;
       while (n) {
@@ -256,8 +261,8 @@ export class BabylonBackend {
 
   dispose(): void {
     this.materials.dispose();
-    this.environment.dispose();
-    this.debugLines.dispose();
+    this.environment?.dispose();
+    this.debugLines?.dispose();
     this.scene.dispose();
     this.engine.dispose();
   }
@@ -309,22 +314,9 @@ export class BabylonBackend {
   }
 
   private primitive(shape: string, name: string): BMesh {
-    switch (shape) {
-      case 'Sphere':
-        return CreateSphere(name, { diameter: 1, segments: 24 }, this.scene);
-      case 'Cylinder':
-        return CreateCylinder(name, { height: 1, diameter: 1, tessellation: 32 }, this.scene);
-      case 'Capsule':
-        return CreateCapsule(name, { height: 2, radius: 0.5, tessellation: 24 }, this.scene);
-      case 'Plane':
-        return CreatePlane(name, { size: 1, sideOrientation: BMesh.DOUBLESIDE }, this.scene);
-      case 'Ground':
-        return CreateGround(name, { width: 1, height: 1 }, this.scene);
-      case 'Torus':
-        return CreateTorus(name, { diameter: 1, thickness: 0.3, tessellation: 32 }, this.scene);
-      default:
-        return CreateBox(name, { size: 1 }, this.scene);
-    }
+    const make = RenderModules.shapes[shape] ?? RenderModules.shapes.Box;
+    if (!RenderModules.shapes[shape]) missingModule('shapes/' + shape.toLowerCase(), 'Mesh shape ' + shape);
+    return make ? make(name, this.scene) : new BMesh(name, this.scene);
   }
 
   private tagMesh(m: AbstractMesh, go: GameObject): void {
@@ -337,7 +329,9 @@ export class BabylonBackend {
     let p = this.containers.get(path);
     if (!p) {
       this.pendingLoads++;
-      p = LoadAssetContainerAsync(Assets.url(path), this.scene)
+      const models = RenderModules.models;
+      if (!models) missingModule('models', `Model ${path}`);
+      p = (models ? models.load(Assets.url(path), this.scene) : Promise.reject(new Error('model loading is not part of this build')))
         .catch((err) => {
           console.error(`Model ${path}: ${err?.message ?? err}`);
           return null;
@@ -396,14 +390,14 @@ export class BabylonBackend {
     const node = e.node;
     if (!e.light) {
       let light: Light;
-      let shadows: ShadowGenerator | null = null;
-      if (c instanceof DirectionalLight) {
-        const l = new BDirectionalLight(`dir:${node.name}`, new Vector3(0, -1, 0), this.scene);
-        l.position = new Vector3(0, 30, 0);
-        light = l;
-      } else if (c instanceof SpotLight) light = new BSpotLight(`spot:${node.name}`, Vector3.Zero(), Vector3.Forward(), Math.PI / 4, 2, this.scene);
-      else if (c instanceof PointLight) light = new BPointLight(`point:${node.name}`, Vector3.Zero(), this.scene);
-      else light = new HemisphericLight(`amb:${node.name}`, Vector3.Up(), this.scene);
+      let shadows: ShadowGeneratorLike | null = null;
+      const kind = c instanceof DirectionalLight ? 'Directional' : c instanceof SpotLight ? 'Spot' : c instanceof PointLight ? 'Point' : 'Ambient';
+      const make = RenderModules.lights[kind];
+      if (!make) {
+        missingModule(`lights/${kind.toLowerCase()}`, `${kind} light`);
+        return;
+      }
+      light = make(`${kind}:${node.name}`, this.scene);
       e.light = { comp: c, light, shadows };
     }
     const L = e.light.light;
@@ -443,11 +437,9 @@ export class BabylonBackend {
   private ensureShadows(e: Entry, on: boolean): void {
     const l = e.light!;
     if (on && !l.shadows) {
-      const g = new ShadowGenerator(2048, l.light as BDirectionalLight);
-      g.usePercentageCloserFiltering = true;
-      g.bias = 0.0005;
-      g.normalBias = 0.01;
-      l.shadows = g;
+      const sh = RenderModules.shadows;
+      if (!sh) return missingModule('shadows', 'Light shadows');
+      l.shadows = sh.create(l.light as BDirectionalLight);
     } else if (!on && l.shadows) {
       l.shadows.dispose();
       l.shadows = null;

@@ -37,10 +37,30 @@ the clear colour). Entries not seen in a sync are disposed. `pick(x, y)` maps Ba
 ## 3. Runtime + build (`packages/runtime`)
 - `rsProjectPlugin` (Vite): aliases `@rs/*`, decorators, `virtual:rs/scripts` (imports every `Assets/**/*.ts`, calls `syncScripts`,
   self-accepts and dispatches `rs:scripts-reloaded`), `virtual:rs/project` (rs.project.json), `/project/<path>` serving in dev,
-  watcher → `rs:assets-changed` custom HMR event (new / deleted scripts reload the scripts module); game builds copy every non-script
-  project file next to `index.html` plus `rs.project.json`.
-- Player (`src/Player.ts`): loads the start scene, `begin()`, rAF loop `step → sync → render`, `Input.attach(canvas)`.
-- `vite/build.ts` `gameBuildConfig` / `buildGame` → `<project>/Build/Web`; `vite/cli.ts` = commands of `scripts/rs.mjs`.
+  watcher → `rs:assets-changed` custom HMR event (new / deleted scripts reload the scripts module); game builds copy the plan's
+  files next to `index.html` plus `rs.project.json`.
+- Player (`src/Player.ts`): loads the start scene, `begin()`, rAF loop `step → sync → render`, `Input.attach(canvas)`; the UI overlay
+  only when `RuntimeModules.ui` is installed (`src/modules.ts`, `src/ui.ts`).
+- `vite/build.ts` `gameBuildConfig` / `buildGame` → `<project>/Build/Web` + `Build/build-report.txt`; `vite/cli.ts` = commands of
+  `scripts/rs.mjs` (`build --scenes a,b --verbose`, env `RS_SCENES`).
+
+### 3a. Build stripping (`vite/buildPlan.ts`)
+`makeBuildPlan(root, { scenes })` walks from the Build Settings scenes (`build.scenes`, default `startScene`) + `build.include`
+(exact files, `Folder/` prefixes, `*` patterns): JSON files → every `Assets/...` string + component `{ type, fields }` objects
+(also prefab override keys `Type#n`) + UserData `type`; `.gltf` → buffer / image URIs; scripts (only those whose exported class
+is used, or named by another shipped script) → `Assets/...` literals (template / concatenation prefixes ship the whole prefix),
+other scripts' class names, engine feature words (`SCRIPT_FEATURES`). Component data decides modules with class defaults for
+missing fields (DirectionalLight shadows default on, Mesh shape default Box). Result: files, scripts, `modules` (name → first
+reason), exclusions, warnings (missing referenced files); `formatBuildPlan` prints it with sizes and code bytes by origin
+(collected in `generateBundle` from `chunk.modules[].renderedLength`, i.e. before minification).
+Optional engine modules self-install when imported: render-babylon `modules.ts` (`RenderModules.shapes / lights / models /
+particles / environment / post / shadows / debugLines / picking`; the backend calls `missingModule(name, what)` = one warning when
+content needs a module the build left out) and runtime `RuntimeModules.ui`. `virtual:rs/modules` imports the plan's modules in
+games (all of `MODULE_FILES` in the editor, which imports `render-babylon/src/all.ts` itself); `virtual:rs/physics` is real only
+with the `physics` module. Game builds also rewrite Babylon modules (`stripBabylonLazyChunks`): WGSL shader dynamic imports →
+`Promise.resolve({})` (games run WebGL), `registerTextureLoader` lines of formats no shipped file has are dropped.
+Adding an optional feature: put its Babylon imports in a module that registers into `RenderModules`, add it to `MODULE_FILES`
+and to the decisions in `makeBuildPlan` (component data and `SCRIPT_FEATURES`), and to `all.ts`.
 
 ## 4. Editor (`packages/editor`)
 - Server (`server/start.ts`): Vite dev server rooted at packages/editor with `rsProjectPlugin` (editor mode) + `projectApiPlugin`

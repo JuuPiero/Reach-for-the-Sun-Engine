@@ -6,6 +6,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color4, Vector3 } from '@babylonjs/core/Maths/math';
 import type { Scene as BScene } from '@babylonjs/core/scene';
+import { RenderModules } from './modules';
 import type { ParticleSystem } from '@rs/core';
 
 /** Babylon side of one ParticleSystem component. */
@@ -148,3 +149,5 @@ export function syncParticles(scene: BScene, node: TransformNode, c: ParticleSys
   c._count = ps.getActiveCount();
   return e;
 }
+
+RenderModules.particles = { sync: syncParticles as NonNullable<typeof RenderModules.particles>['sync'] };

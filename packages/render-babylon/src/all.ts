@@ -1,0 +1,20 @@
+// Every optional render module (editor, tests): see modules.ts.
+import './shapes/box';
+import './shapes/sphere';
+import './shapes/cylinder';
+import './shapes/capsule';
+import './shapes/plane';
+import './shapes/ground';
+import './shapes/torus';
+import './lights/directional';
+import './lights/point';
+import './lights/spot';
+import './lights/ambient';
+import './models';
+import './particles';
+import './environment';
+import './post';
+import './shadows';
+import './debugLines';
+import './picking';
+export * from './index';

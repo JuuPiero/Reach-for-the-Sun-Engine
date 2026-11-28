@@ -1128,6 +1128,7 @@ export class ${finalName} extends Behavior {
       const r = await api.build();
       const total = r.files.reduce((n, f) => n + f.bytes, 0);
       Debug.log(`Built ${r.outDir} (${r.files.length} files, ${(total / 1024 / 1024).toFixed(2)} MB) in ${r.ms} ms`);
+      Debug.log(`Engine modules: ${r.modules.join(', ') || '(core only)'} — stripped: ${r.stripped.join(', ') || 'nothing'}; ${r.excludedFiles} unreferenced assets left out (report: Build/build-report.txt)`);
     } catch (e) {
       Debug.error(`Build failed: ${(e as Error).message}`);
     }

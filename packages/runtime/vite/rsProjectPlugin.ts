@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
 import { listAssetFiles, listScripts, readProject, resolveInProject, toPosix, PROJECT_FILE } from './project';
+import { MODULE_FILES, PHYSICS_MODULE, type BuildPlan } from './buildPlan';
 
 export const SCRIPTS_ID = 'virtual:rs/scripts';
 export const PROJECT_ID = 'virtual:rs/project';
@@ -9,6 +10,8 @@ const R_SCRIPTS = '\0' + SCRIPTS_ID;
 const R_PROJECT = '\0' + PROJECT_ID;
 export const PHYSICS_ID = 'virtual:rs/physics';
 const R_PHYSICS = '\0' + PHYSICS_ID;
+export const MODULES_ID = 'virtual:rs/modules';
+const R_MODULES = '\0' + MODULES_ID;
 
 /** Physics usage in a project (scenes / prefabs / scripts name a physics component or the Physics API). */
 const PHYSICS_RE = /\b(RigidBody|Collider|CharacterController|Physics)\b/;
@@ -21,6 +24,10 @@ export interface RsProjectPluginOptions {
   engineRoot: string;
   /** 'editor' = the editor's dev server, 'game' = building a game. */
   mode: 'editor' | 'game';
+  /** Game builds: what ships (buildPlan.ts). Without one, everything ships. */
+  plan?: BuildPlan;
+  /** Filled by game builds: minified code bytes by origin (Babylon core, Rapier, engine, scripts...). */
+  report?: { code: Map<string, number> };
 }
 
 const MIME: Record<string, string> = {
@@ -53,7 +60,7 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
   let server: ViteDevServer | null = null;
 
   const scriptsModule = () => {
-    const files = listScripts(projectRoot);
+    const files = opts.mode === 'game' && opts.plan ? opts.plan.scripts : listScripts(projectRoot);
     const lines = [`import { syncScripts } from '@rs/core';`];
     files.forEach((f, i) => lines.push(`import * as m${i} from ${JSON.stringify(normalizePath(path.join(projectRoot, f)))};`));
     lines.push(`syncScripts({ ${files.map((f, i) => `${JSON.stringify(f)}: m${i}`).join(', ')} });`);
@@ -88,14 +95,25 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
       if (id === SCRIPTS_ID) return R_SCRIPTS;
       if (id === PROJECT_ID) return R_PROJECT;
       if (id === PHYSICS_ID) return R_PHYSICS;
+      if (id === MODULES_ID) return R_MODULES;
       return null;
     },
 
     load(id) {
       if (id === R_SCRIPTS) return scriptsModule();
       // Rapier (~2 MB of WASM) only in games whose project uses physics (projectUsesPhysics); the editor always has it
-      if (id === R_PHYSICS) return opts.mode === 'editor' || projectUsesPhysics(projectRoot) ? `export { initPhysics } from '@rs/physics';\n` : `export const initPhysics = () => Promise.resolve();\n`;
-      if (id === R_PROJECT) return `export const project = ${JSON.stringify(readProject(projectRoot))};\nexport const projectRoot = ${JSON.stringify(opts.mode === 'editor' ? toPosix(projectRoot) : '')};`;
+      if (id === R_MODULES) {
+        // optional engine modules: all of them in the editor, the build plan's in games
+        const mods = opts.mode === 'game' && opts.plan ? [...opts.plan.modules.keys()].filter((m) => MODULE_FILES[m]) : Object.keys(MODULE_FILES);
+        return [...mods.map((m) => `import ${JSON.stringify(normalizePath(path.join(engineRoot, 'packages', MODULE_FILES[m])))};`), `export const modules = ${JSON.stringify(mods)};`].join('\n');
+      }
+      if (id === R_PHYSICS) return opts.mode === 'editor' || (opts.plan ? opts.plan.modules.has(PHYSICS_MODULE) : projectUsesPhysics(projectRoot)) ? `export { initPhysics } from '@rs/physics';\n` : `export const initPhysics = () => Promise.resolve();\n`;
+      if (id === R_PROJECT) {
+        const project = readProject(projectRoot);
+        // games start on the start scene when it ships, else on the first Build Settings scene
+        if (opts.mode === 'game' && opts.plan && !opts.plan.scenes.includes(project.startScene)) project.startScene = opts.plan.scenes[0];
+        return `export const project = ${JSON.stringify(project)};\nexport const projectRoot = ${JSON.stringify(opts.mode === 'editor' ? toPosix(projectRoot) : '')};`;
+      }
       return null;
     },
 
@@ -103,7 +121,10 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
     // bytes as a real .wasm file instead (smaller, compressed by servers, compiled while streaming) and pass its URL to
     // wasm-bindgen's init, which fetches URLs itself.
     transform(code, id) {
-      if (opts.mode !== 'game' || !/rapier3d-compat[\\/]dist[\\/]rapier\.mjs$/.test(id.split('?')[0])) return null;
+      if (opts.mode !== 'game') return null;
+      const file = id.split('?')[0].replace(/\\/g, '/');
+      if (file.includes('/@babylonjs/core/')) return stripBabylonLazyChunks(code, file, opts.plan);
+      if (!/rapier3d-compat\/dist\/rapier\.mjs$/.test(file)) return null;
       // `x.toByteArray("<base64>").buffer` → the emitted file's URL (wasm-bindgen fetches a URL string)
       const m = /(\w+)\.toByteArray\("([A-Za-z0-9+/=]{1000,})"\)(\.buffer)?/.exec(code);
       if (!m) {
@@ -154,10 +175,23 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
       for (const k of ['add', 'change', 'unlink', 'addDir', 'unlinkDir']) s.watcher.on(k, onFs(k));
     },
 
+    // game builds: code size by origin for the build report
+    generateBundle(_o, bundle) {
+      if (opts.mode !== 'game' || !opts.report) return;
+      const code = opts.report.code;
+      for (const out of Object.values(bundle)) {
+        if (out.type !== 'chunk') continue;
+        for (const [id, m] of Object.entries(out.modules)) {
+          const k = originOf(id, projectRoot);
+          code.set(k, (code.get(k) ?? 0) + m.renderedLength);
+        }
+      }
+    },
+
     // game builds: the project's assets next to index.html (scripts are bundled, not shipped)
     writeBundle(o) {
       if (opts.mode !== 'game' || !o.dir) return;
-      for (const rel of listAssetFiles(projectRoot)) {
+      for (const rel of opts.plan ? opts.plan.files : listAssetFiles(projectRoot)) {
         if (rel.endsWith('.ts')) continue;
         const dest = path.join(o.dir, rel);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -171,4 +205,31 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
     },
   };
   void server;
+}
+
+/** Build report bucket of a bundled module id. */
+function originOf(id: string, projectRoot: string): string {
+  const p = id.replace(/\\/g, '/');
+  if (p.includes('/@babylonjs/core/')) return 'Babylon.js core';
+  if (p.includes('/@babylonjs/loaders/')) return 'Babylon.js loaders (glTF)';
+  if (p.includes('/@dimforge/rapier')) return 'Rapier physics (JS glue)';
+  const m = /\/packages\/(core|render-babylon|runtime|physics)\//.exec(p);
+  if (m) return `RS Engine ${m[1]}`;
+  if (p.toLowerCase().startsWith(projectRoot.replace(/\\/g, '/').toLowerCase())) return 'Project scripts';
+  if (p.startsWith('\0')) return 'Generated';
+  return 'Other';
+}
+
+/**
+ * Babylon chunks a game can never load are not emitted: WGSL shaders (games run the WebGL engine, never WebGPU) and texture
+ * loaders of formats no shipped file uses (.dds / .ktx / .basis / .env / .hdr / .tga / .exr / .ies).
+ */
+function stripBabylonLazyChunks(code: string, file: string, plan: BuildPlan | undefined): { code: string; map: null } | null {
+  let out = code;
+  if (out.includes('ShadersWGSL/')) out = out.replace(/import\(\s*["'](?:\.\.?\/)+ShadersWGSL\/[^"']+["']\s*\)/g, 'Promise.resolve({})');
+  if (plan && file.endsWith('/Materials/Textures/Loaders/textureLoaderManager.js')) {
+    const exts = new Set(plan.files.map((f) => f.slice(f.lastIndexOf('.')).toLowerCase()));
+    out = out.replace(/registerTextureLoader\("(\.\w+)",[^\n]*\n/g, (line, ext: string) => (exts.has(ext) ? line : '\n'));
+  }
+  return out === code ? null : { code: out, map: null };
 }

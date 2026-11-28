@@ -6,8 +6,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
-import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math';
+import { missingModule, RenderModules, type PostPipelineLike } from './modules';
 import { Assets, type Environment } from '@rs/core';
 
 /** Layer of helper meshes every camera sees (editor cameras included). */
@@ -27,7 +27,7 @@ export class EnvironmentRenderer {
   private skyTexPath = '';
   private reflGradient: DynamicTexture | null = null;
   private reflSky: Texture | null = null;
-  private pipeline: DefaultRenderingPipeline | null = null;
+  private pipeline: PostPipelineLike | null = null;
   /** Editor "Rendering: No Post" mode: skip bloom / FXAA. */
   noPost = false;
   /** Equirectangular reflection of the sky for materials (null without a sky): MaterialCache reads it. */
@@ -176,7 +176,9 @@ export class EnvironmentRenderer {
     }
     if (!this.pipeline || this.pipelineCamera !== camera) {
       this.pipeline?.dispose();
-      this.pipeline = new DefaultRenderingPipeline('__rsPipeline', false, this.scene, [camera]);
+      const post = RenderModules.post;
+      if (!post) return missingModule('post', 'Environment bloom / FXAA');
+      this.pipeline = post.create(this.scene, camera);
       this.pipeline.imageProcessingEnabled = false; // materials apply the scene's image processing
       this.pipelineCamera = camera;
     }
@@ -201,3 +203,5 @@ export class EnvironmentRenderer {
     this.skyTex?.dispose();
   }
 }
+
+RenderModules.environment = EnvironmentRenderer;

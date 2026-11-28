@@ -24,7 +24,7 @@ export async function startEditor(o: { projectRoot: string; engineRoot: string; 
               const t0 = Date.now();
               const r = await buildGame(o.projectRoot, o.engineRoot);
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ ok: true, outDir: r.outDir.split(path.sep).join('/'), files: r.files, ms: Date.now() - t0 }));
+              res.end(JSON.stringify({ ok: true, outDir: r.outDir.split(path.sep).join('/'), files: r.files, ms: Date.now() - t0, report: r.report, modules: [...r.plan.modules.keys()], stripped: r.plan.excluded.modules, excludedFiles: r.plan.excluded.files.length }));
             } catch (e) {
               res.statusCode = 500;
               res.end(JSON.stringify({ error: (e as Error).message }));

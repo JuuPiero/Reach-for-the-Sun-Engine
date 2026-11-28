@@ -10,7 +10,7 @@ Macro Shelf, Runtime view, Inspector (Global / Local), AssetBrowser, Console.
 ```powershell
 npm install
 node scripts/rs.mjs editor examples/Demo     # mở editor cho project mẫu (http://localhost:5180)
-node scripts/rs.mjs build examples/Demo      # build game web → examples/Demo/Build/Web
+node scripts/rs.mjs build examples/Demo      # build game web → examples/Demo/Build/Web (+ Build/build-report.txt)
 node scripts/rs.mjs create D:\Games\MyGame   # tạo project mới (chép từ examples/Demo)
 ```
 
@@ -70,8 +70,8 @@ export class Player extends Behavior {
 - **Layer**: mỗi GameObject có một layer (ô chọn cạnh Tag trong Inspector, 16 layer; đặt tên trong Project Settings ▸ Physics).
   Ma trận va chạm quyết định layer nào va chạm / kích trigger với layer nào; truy vấn lọc bằng
   `layerMask: Physics.layerMask('Ground', 'Enemy')` (mặc định bỏ qua layer "Ignore Raycast").
-- Bản build chỉ kèm Rapier khi project dùng vật lý (scene / prefab / script nhắc tới Collider, RigidBody, CharacterController
-  hoặc Physics). Runtime view vẽ khung dây collider của object đang chọn (xanh lá = vật cản, vàng = trigger); nút **Colliders**
+- Bản build chỉ kèm Rapier khi nội dung được ship dùng vật lý (scene / prefab / script nhắc tới Collider, RigidBody,
+  CharacterController hoặc Physics) — xem mục Build game. Runtime view vẽ khung dây collider của object đang chọn (xanh lá = vật cản, vàng = trigger); nút **Colliders**
   để hiện tất cả.
 
 ## Motion (animation)
@@ -251,6 +251,26 @@ chạm), Input (actions). Thay đổi áp dụng ngay trong editor; **Save** ghi
   của file đó nếu có, không thì một folder mới), `SceneManager.unloadAdditive(đườngDẫn)` để gỡ. Object mới chạy awake / start
   như object được instantiate; id trùng với object đang có sẽ được cấp id mới.
 - Demo: folder Props của Main là scene con `Assets/Scenes/Props.scn.json`.
+
+## Build game (chỉ ship thứ game dùng)
+
+`node scripts/rs.mjs build <project> [--scenes Assets/Scenes/A.scn.json,...] [--verbose]` (hoặc File ▸ Build Game) tạo
+`Build/Web`. Bản build **không nhồi nhét thứ không dùng**:
+
+- **Asset**: bắt đầu từ các scene của game (`rs.project.json` → `build.scenes`, mặc định `startScene`; `--scenes` để build thử
+  scene khác) rồi lần theo mọi tham chiếu — đường dẫn `Assets/...` trong scene / prefab / UserData / material / FSM, file
+  `.bin` / ảnh của model `.gltf`, chuỗi đường dẫn trong script được dùng (kể cả tiền tố như `"Assets/Levels/" + n`). File không
+  ai tham chiếu thì không được chép. Asset nạp bằng đường dẫn tính lúc chạy: thêm vào `build.include` (file, thư mục kết thúc bằng
+  `/`, hoặc mẫu có `*`). `build.stripUnused: false` = ship mọi thứ như trước.
+- **Script**: chỉ đăng ký script có class được scene / prefab / UserData dùng, hoặc được script đã dùng nhắc tên.
+- **Engine**: phần tuỳ chọn chỉ vào bundle khi nội dung ship cần: hình khối (Box / Sphere / … từng loại), từng loại đèn, model
+  glTF (loader + PBR), particle, Environment (bầu trời / sương mù), post (bloom / FXAA), bóng đổ, Debug.drawLine, UI, Rapier
+  (~3 MB WASM). Shader WGSL (WebGPU) và loader texture của định dạng không dùng (.dds / .ktx / .env / .hdr / .exr…) cũng bị bỏ.
+- **Báo cáo** (`Build/build-report.txt`, tóm tắt in ra terminal / Console): scene, từng asset được ship kèm lý do (ai tham chiếu),
+  asset bị bỏ, script, module engine kèm lý do, module bị bỏ, dung lượng code theo nguồn (Babylon, Rapier, engine, script).
+
+Ví dụ trên máy dev: Demo đầy đủ 305 file / 7,96 MB → 207 file / 7,28 MB (bỏ WGSL + loader thừa, Land.wav không dùng); một scene
+chỉ có camera + đèn + hộp: 9 file / 1,22 MB (không Rapier, không loader glTF, không particle / UI / bóng đổ).
 
 ## Giữ object khi đổi scene
 

@@ -18,6 +18,8 @@ Software WebGL (SwiftShader) runs ~25–40 FPS: wait for states, not fixed times
 ## Suites
 | What | How |
 |---|---|
+| Build plan (unit) | `node scripts/test.mjs buildPlan`: reference following (prefabs, materials, glTF URIs, scripts, scene paths, overrides), module decisions, Build Settings / include / stripUnused, the Demo plan |
+| Stripped build | `node scripts/rs.mjs build <scratch copy> --scenes <a one-cube scene>` → ~9 files / 1.2 MB, report lists the stripped modules; run it with the driver (no warnings, the cube renders) |
 | Game build | `node scripts/rs.mjs build examples/Demo`, `node scripts/e2e/serve.mjs examples/Demo/Build/Web 5301`, driver on `http://localhost:5301/` with `evalfile|scripts/e2e/game-state.js` (scene, objects, coins, player position; hold `KeyW` to move) |
 | Editor (read-only) | `RS_NO_OPEN=1 node scripts/rs.mjs editor examples/Demo --port 5310`, `evalfile|scripts/e2e/editor-basic.js` (selection, field edit + undo / redo, create, add component, duplicate, play runs scripts + spawns prefabs, stop restores, folder ops) — nothing is saved |
 | Editor (writes files) | on a scratch copy only: `node scripts/rs.mjs create <scratch>`, editor on it, `evalfile|scripts/e2e/editor-files.js` (save, new script → live registration, edited script → scene rebuilt, UserData create / edit saved, prefab create / instantiate, asset rename / delete) |

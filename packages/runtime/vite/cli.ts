@@ -24,11 +24,15 @@ export async function main(argv: string[], engineRoot: string): Promise<void> {
     if (cmd === 'build') {
       const root = projectArg(args);
       const t0 = Date.now();
-      const r = await buildGame(root, engineRoot);
+      const scenes = option(args, '--scenes')?.split(',').map((s) => s.trim()).filter(Boolean);
+      const r = await buildGame(root, engineRoot, { scenes });
       const total = r.files.reduce((n, f) => n + f.bytes, 0);
       const code = r.files.filter((f) => f.file.endsWith('.js')).reduce((n, f) => n + f.bytes, 0);
       console.log(`Built ${readProject(root).name} → ${r.outDir} in ${Date.now() - t0} ms`);
       console.log(`  ${r.files.length} files, ${kb(total)} (code ${kb(code)})`);
+      // the per-file lists only with --verbose (always in Build/build-report.txt)
+      const brief = r.report.split('\n').filter((l) => !/^ {2}[+-] (Assets\/|Scripts?)/.test(l));
+      console.log((args.includes('--verbose') ? r.report.split('\n') : brief).join('\n'));
       return;
     }
     if (cmd === 'editor') {

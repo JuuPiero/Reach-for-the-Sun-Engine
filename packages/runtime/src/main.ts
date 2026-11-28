@@ -3,6 +3,9 @@
 import 'virtual:rs/scripts';
 import { project } from 'virtual:rs/project';
 import { Application, Assets, Physics, ProjectSettings } from '@rs/core';
+// optional engine modules of this build (render modules, UI overlay): a side-effect import, esbuild drops unused named imports
+import 'virtual:rs/modules';
+import { modules } from 'virtual:rs/modules';
 import { Player } from './Player';
 
 Assets.baseUrl = './';
@@ -18,4 +21,4 @@ player.start(scene).then(
     console.error(e);
   },
 );
-(window as unknown as { __rs: unknown }).__rs = { player, core: { Physics, Application } };
+(window as unknown as { __rs: unknown }).__rs = { player, modules, core: { Physics, Application } };

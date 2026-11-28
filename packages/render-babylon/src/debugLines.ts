@@ -2,6 +2,7 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { Color4, Vector3 } from '@babylonjs/core/Maths/math';
 import type { Scene as BScene } from '@babylonjs/core/scene';
+import { RenderModules } from './modules';
 import type { DebugLine } from '@rs/core';
 
 /** `Debug.drawLine` & co: one LineSystem mesh rebuilt when the line count changes, updated in place otherwise. */
@@ -41,3 +42,5 @@ export class DebugLineRenderer {
     this.mesh = null;
   }
 }
+
+RenderModules.debugLines = DebugLineRenderer;

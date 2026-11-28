@@ -10,3 +10,7 @@ declare module 'virtual:rs/physics' {
   /** Loads the physics provider (no-op in games that don't use physics). */
   export function initPhysics(): Promise<void>;
 }
+declare module 'virtual:rs/modules' {
+  /** Optional engine modules of this build (render modules, UI overlay), from the build plan. */
+  export const modules: string[];
+}
