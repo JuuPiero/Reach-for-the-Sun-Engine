@@ -90,6 +90,8 @@ export function AssetBrowser() {
       { label: 'Rename', shortcut: 'F2', action: () => setRenaming(p) },
       { label: favs.includes(p) ? 'Remove from Favorites' : 'Add to Favorites', action: () => toggleFav(p) },
       { label: 'Copy Path', action: () => void navigator.clipboard?.writeText(p) },
+      { label: 'Find References In Scene', action: () => window.dispatchEvent(new CustomEvent('rs:search', { detail: `asset:${p}` })) },
+      { label: 'Find References In Project', action: () => void editor.findAssetReferences(p) },
       { separator: true },
       { label: 'Delete', shortcut: 'Del', action: () => void editor.deleteAsset(p) },
     ]);

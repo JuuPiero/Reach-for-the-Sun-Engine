@@ -21,6 +21,7 @@ import {
   serializeGameObject,
   serializeScene,
   serializeUserData,
+  readFields,
   SpotLight,
   Types,
   UserData,
@@ -775,6 +776,18 @@ export class Editor {
   /** Sets a field of a component / UserData from the Inspector; `others` = the same component of the other selected objects. */
   setField(target: object, name: string, value: unknown, coalesce = true, others: readonly object[] = []): void {
     if (target instanceof UserData) {
+      // asset undo step: the UserData's fields before the change (shared instance, file rewritten on undo / redo)
+      const u = target;
+      this.recordAssetUndo(
+        `Edit ${name}`,
+        `ud:${u.path ?? ''}:${name}`,
+        () => serializeUserData(u),
+        (json) => {
+          readFields(u, (json as { fields?: Record<string, unknown> }).fields);
+          this.saveUserDataSoon(u);
+        },
+        coalesce,
+      );
       (target as unknown as Record<string, unknown>)[name] = value;
       this.saveUserDataSoon(target);
       this.emit('inspector');
@@ -801,7 +814,11 @@ export class Editor {
 
   // ---- motion FSM assets ----------------------------------------------------------------------------------------------
   /** Saves an edited MotionFsm (shared data replaced: Motions playing it pick the change up). */
-  async saveFsm(path: string, data: MotionFsmData): Promise<void> {
+  async saveFsm(path: string, data: MotionFsmData, undo = true): Promise<void> {
+    if (undo) {
+      const before = Assets.getFsm(path);
+      if (before) this.recordAssetUndo('Edit Motion FSM', `fsm:${path}`, () => Assets.getFsm(path) ?? before, (json) => void this.saveFsm(path, json as MotionFsmData, false), true);
+    }
     Assets.setFsm(path, data);
     this.emit('inspector');
     clearTimeout(this.fsmTimers.get(path));
@@ -818,6 +835,22 @@ export class Editor {
     await this.refreshFiles();
     await this.selectAsset(p);
     return p;
+  }
+
+/** Logs every project file (scene / prefab / UserData / material / clip JSON, scripts) that mentions `path`. */
+  async findAssetReferences(path: string): Promise<string[]> {
+    const { api } = await import('./client');
+    const hits: string[] = [];
+    for (const f of this.files) {
+      if (f.dir || f.path === path || !/\.(json|ts)$/.test(f.path)) continue;
+      try {
+        if ((await api.readText(f.path)).includes(path)) hits.push(f.path);
+      } catch {
+        /* unreadable */
+      }
+    }
+    Debug.log(hits.length ? `${path} is referenced by:\n${hits.join('\n')}` : `${path}: no references in the project`);
+    return hits;
   }
 
   // ---- animation clips (.anim.json) -------------------------------------------------------------------------------------

@@ -16,6 +16,8 @@ export class AudioSource extends Component {
   spatial = true;
   @field({ min: 0.01, step: 0.5 }) minDistance = 2;
   @field({ min: 0.1, step: 1 }) maxDistance = 40;
+  /** Mixer group ('' = master): AudioEngine.setGroupVolume(group, v) controls every source of the group. */
+  group = '';
 
   private _src: AudioBufferSourceNode | null = null;
   private _gain: GainNode | null = null;
@@ -36,7 +38,7 @@ export class AudioSource extends Component {
   /** Plays the clip from the start (or from where `pause()` stopped). */
   play(): void {
     const ctx = AudioEngine.context;
-    const out = AudioEngine.output;
+    const out = AudioEngine.groupOutput(this.group);
     if (!ctx || !out || !this.clip) return;
     this.stopNode();
     const token = ++this._token;
@@ -94,7 +96,7 @@ export class AudioSource extends Component {
 
   /** A one-off sound at this object (doesn't interrupt the clip). */
   playOneShot(path: string, volume = 1): void {
-    void AudioEngine.playClip(path, volume * this.volume, this.spatial ? this.transform.position : undefined, this.pitch);
+    void AudioEngine.playClip(path, volume * this.volume, this.spatial ? this.transform.position : undefined, this.pitch, this.group);
   }
 
   update(): void {

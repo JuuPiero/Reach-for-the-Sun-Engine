@@ -11,6 +11,9 @@ let ctx: Ctx | null = null;
 let master: GainNode | null = null;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 const loaded = new Map<string, AudioBuffer>();
+/** Mixer groups: a gain node per name between the sources and the master. */
+const groups = new Map<string, GainNode>();
+const groupVolumes = new Map<string, number>();
 
 function context(): Ctx | null {
   if (ctx) return ctx;
@@ -33,6 +36,29 @@ export const AudioEngine = {
   get output(): AudioNode | null {
     context();
     return master;
+  },
+  /** Output of a mixer group ('' = master): sources connect here; created on first use. */
+  groupOutput(name: string): AudioNode | null {
+    const c = context();
+    if (!c || !master) return null;
+    if (!name) return master;
+    let g = groups.get(name);
+    if (!g) {
+      g = c.createGain();
+      g.gain.value = groupVolumes.get(name) ?? 1;
+      g.connect(master);
+      groups.set(name, g);
+    }
+    return g;
+  },
+  /** Volume of a mixer group (Music, SFX, Voice…): every source with that `group` follows it. */
+  setGroupVolume(name: string, volume: number): void {
+    groupVolumes.set(name, volume);
+    const g = groups.get(name);
+    if (g) g.gain.value = volume;
+  },
+  groupVolume(name: string): number {
+    return groupVolumes.get(name) ?? 1;
   },
   /** Resumes audio after a user gesture (the player / editor call it on the first key / pointer press). */
   resume(): void {
@@ -73,9 +99,10 @@ export const AudioEngine = {
     return loaded.get(path) ?? null;
   },
   /** Fire-and-forget sound (2D, or positioned when `at` is given). */
-  async playClip(path: string, volume = 1, at?: Vector3, pitch = 1): Promise<void> {
+  async playClip(path: string, volume = 1, at?: Vector3, pitch = 1, group = ''): Promise<void> {
     const c = context();
     if (!c || !master) return;
+    const out = this.groupOutput(group) ?? master;
     const buf = await this.load(path);
     if (!buf) return;
     const src = c.createBufferSource();
@@ -91,8 +118,8 @@ export const AudioEngine = {
       p.refDistance = 2;
       p.maxDistance = 50;
       setPannerPosition(p, at.x, at.y, at.z);
-      g.connect(p).connect(master);
-    } else g.connect(master);
+      g.connect(p).connect(out);
+    } else g.connect(out);
     src.start();
   },
   /** Forgets cached clips (editor: a file changed). */

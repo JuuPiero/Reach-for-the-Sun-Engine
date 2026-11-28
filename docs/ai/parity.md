@@ -12,9 +12,9 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
 - [~] Inspector buttons for component methods (`TypeOptions.buttons`); no `@showIf` groups / custom drawers / custom inspectors yet
 - [x] UserData (≈ ScriptableObject) with create menu, shared instance per file
-- [~] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke` (no coroutines / generators, no Awaitable with cancellation)
+- [x] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke`, coroutines (`startCoroutine` with generators) — no Awaitable with cancellation tokens
 - [x] Tween (numbers / Vector3 / Color3 fields)
-- [ ] DOTween-style shortcuts (`transform.doMove`), sequences, tween component with edit preview
+- [~] Tween shortcuts (`Tween.move / rotate / scale / value`) + sequences (append / join / wait / call / loops); no tween component with edit preview
 - [x] SaveData (≈ PlayerPrefs, namespaced localStorage)
 - [x] Live script reload keeping data, MissingComponent kept on load
 - [ ] Resources-like loading by name (`Assets.load*` by path exists)
@@ -27,8 +27,8 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] `.scn.json` scenes, linked folders (sub-scenes), additive load / unload, dontDestroyOnLoad
 - [x] Prefabs: instances with overrides, prefab mode, apply / revert / unpack, nested prefabs
 - [x] Undo / redo (scene snapshots), multi-select editing
-- [~] Undo for asset edits: animation clips (asset undo steps); UserData / material / FSM edits still have none
-- [ ] Find references in scene / project
+- [x] Undo for asset edits: animation clips, UserData / materials, Motion FSMs (asset undo steps)
+- [x] Find references in scene (objects / assets) and in project
 
 ## Rendering
 - [x] Babylon backend mirroring scenes, primitives, glTF / GLB models, StandardMaterial assets (`.mat.json`), textures + tiling
@@ -63,7 +63,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 
 ## Audio
 - [x] AudioSource / AudioListener, spatial audio, one AudioContext
-- [ ] playOneShot API, mixer groups
+- [x] playOneShot, mixer groups (`AudioSource.group`, `AudioEngine.setGroupVolume`)
 
 ## UI
 - [x] DOM overlay UI: Text / Image / Panel / Button, anchors, reference height scaling

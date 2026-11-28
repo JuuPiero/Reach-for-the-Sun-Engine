@@ -37,6 +37,7 @@ Software WebGL (SwiftShader) runs ~25–40 FPS: wait for states, not fixed times
 | Profiler + Console (read-only) | `evalfile|scripts/e2e/editor-profiler.js` (1920×1080): Ctrl+7, edit / play samples, Deep, counters, chart click pauses, close stops; Console stack first line, Collapse count, expand; unit: `packages/core/tests/profiler.test.ts` |
 | Navigation (read-only) | `evalfile|scripts/e2e/editor-nav.js` (1920×1080) on examples/Demo: shelf Surface, Inspector Bake button (undo label), navmesh gizmo, agent walks in play, undo chain; unit: `packages/navigation/tests/navigation.test.ts` (bake, path around a wall, sample / raycast, round trip, agent arrival, carving re-plan) |
 | Splines + camera rigs (read-only) | `evalfile|scripts/e2e/editor-gameplay.js` (1920×1080) on examples/Demo: shelf Spline + gizmo, SplineFollower in play, VCam + Brain drive the game camera, undo; unit: `packages/gameplay/tests/gameplay.test.ts` |
+| Milestone 12 (scratch copy) | `evalfile|scripts/e2e/editor-m12.js`: UserData undo / redo + file, references in scene (asset / object) and project; unit: `packages/core/tests/m12.test.ts` (tween sequences, coroutines) |
 | Skinned mesh (read-only) | `evalfile|scripts/e2e/editor-skinned.js` on examples/Demo: Tentacle.glb loads with a 4-bone skeleton, clips reported, edit preview + play move the bones, cross-fade |
 
 Stop the servers you start (kill only your PIDs) and delete scratch projects.

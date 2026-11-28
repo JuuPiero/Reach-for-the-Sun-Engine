@@ -43,10 +43,12 @@ export function Hierarchies() {
     const out: Row[] = [];
     const f = filter.trim().toLowerCase();
     if (f) {
-      // 't:Type' = objects with a component of that type
+      // 't:Type' = objects with a component of that type; 'ref:<id>' / 'asset:<path>' = objects whose fields reference it
       const type = f.startsWith('t:') ? f.slice(2).trim() : null;
+      const ref = f.startsWith('ref:') ? Number(f.slice(4)) : null;
+      const asset = filter.trim().startsWith('asset:') ? filter.trim().slice(6) : null;
       for (const g of scene.allGameObjects()) {
-        const hit = type !== null ? g.components.some((c) => Types.nameOf(c.constructor).toLowerCase().includes(type)) : g.name.toLowerCase().includes(f);
+        const hit = ref !== null ? referencesObject(g, ref) : asset !== null ? referencesAsset(g, asset) : type !== null ? g.components.some((c) => Types.nameOf(c.constructor).toLowerCase().includes(type)) : g.name.toLowerCase().includes(f);
         if (hit) out.push({ kind: 'object', go: g, depth: 0, key: `g:${g.id}` });
       }
       return out;
@@ -115,6 +117,7 @@ export function Hierarchies() {
           ? [
               { label: 'Duplicate', shortcut: 'Ctrl+D', action: () => editor.duplicateSelection() },
               { label: 'Create Prefab', action: () => void editor.createPrefab(r.go) },
+              { label: 'Find References In Scene', action: () => setFilter(`ref:${r.go.id}`) },
               { label: 'Unparent', disabled: !r.go.parent, action: () => editor.moveObjects(editor.selection, { folder: r.go.folder ?? scene.root }) },
             ]
           : []),
@@ -314,6 +317,17 @@ export function Hierarchies() {
       </div>
     </div>
   );
+}
+
+/** Whether a component field of `go` points at the object with id `id` (GameObject fields and arrays of them). */
+function referencesObject(go: GameObject, id: number): boolean {
+  const is = (v: unknown) => (v as GameObject | null)?.id === id && (v as GameObject).transform !== undefined;
+  return go.components.some((c) => Object.entries(c as unknown as Record<string, unknown>).some(([k, v]) => k !== 'gameObject' && (Array.isArray(v) ? v.some(is) : is(v))));
+}
+/** Whether a component field of `go` names an asset path (strings, prefabs / UserData by path, arrays). */
+function referencesAsset(go: GameObject, path: string): boolean {
+  const is = (v: unknown) => v === path || (!!v && typeof v === 'object' && (v as { path?: unknown }).path === path);
+  return go.components.some((c) => Object.entries(c as unknown as Record<string, unknown>).some(([k, v]) => k !== 'gameObject' && (Array.isArray(v) ? v.some(is) : is(v)))) || go.prefab === path;
 }
 
 /** Keys of every row that can be collapsed (folders + objects with children). */

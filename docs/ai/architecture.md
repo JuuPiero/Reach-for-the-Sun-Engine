@@ -254,6 +254,15 @@ are not uniform), arc-length table cached by a signature of points + world matri
 `Quaternion.FromLookDirectionLH`), takes the highest priority, smoothstep-blends position / rotation / fov over `blendTime` from the
 pose it had, adds shake noise. Virtual camera objects are moved to their computed pose (visible in the editor while playing).
 
+## 9g. Milestone 12 (asset undo everywhere, coroutines, tween sequences, mixer groups, references)
+- UserData edits (`editor.setField` on a UserData) and Motion FSM saves (`saveFsm(path, data, undo = true)`) record asset undo steps
+  (keys `ud:<path>:<field>` / `fsm:<path>`, coalesced) whose apply rewrites the shared instance and the file.
+- `Component.startCoroutine` drives a generator with `wait` (numbers = seconds, null = next frame) / promises; `_coGen` cancels.
+- `Tween.move / rotate / scale / value` + `Sequence` (steps created when they start; join groups wait together; loops).
+- `AudioEngine.groupOutput(name)` = a GainNode per mixer group on the master; `AudioSource.group`, `playClip(..., group)`.
+- Hierarchies filters `ref:<id>` / `asset:<path>` (component fields, arrays, prefab path); `editor.findAssetReferences(path)` scans
+  project JSON / scripts text.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

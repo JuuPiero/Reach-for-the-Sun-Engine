@@ -188,6 +188,36 @@ export abstract class Component {
     tick();
   }
 
+  /**
+   * Runs a generator over play frames: `yield` (or `yield null`) = next frame, `yield 0.5` = half a second, `yield promise` = until it
+   * settles, `yield* other()` nests. Stops with `stopCoroutine(handle)` / `stopAllCoroutines()` or when the object is destroyed.
+   */
+  startCoroutine(gen: Generator<unknown, unknown, unknown>): { stopped: boolean } {
+    const handle = { stopped: false };
+    const all = this._coGen;
+    const run = async () => {
+      let r = gen.next();
+      while (!r.done) {
+        if (handle.stopped || this._coGen !== all) return;
+        const v = r.value;
+        if (typeof v === 'number') await this.wait(v);
+        else if (v && typeof (v as Promise<unknown>).then === 'function') await (v as Promise<unknown>);
+        else await this.wait(0);
+        if (handle.stopped || this._coGen !== all || this.gameObject?.destroyed) return;
+        r = gen.next();
+      }
+    };
+    void run();
+    return handle;
+  }
+  stopCoroutine(handle: { stopped: boolean }): void {
+    handle.stopped = true;
+  }
+  stopAllCoroutines(): void {
+    this._coGen++;
+  }
+  /** @internal */ _coGen = 0;
+
   /** Cancels this component's pending `invoke` / `invokeRepeating` calls. */
   cancelInvoke(): void {
     this._invokeGen++;

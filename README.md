@@ -170,6 +170,15 @@ Gói `@rs/gameplay` (bản build chỉ kèm khi dùng):
   alpha từ đầu (object) đến đuôi, `emitting`, `clear()`.
 - Macro Shelf ▸ VFX ▸ Line / Trail thêm vào object đang chọn.
 
+## Script: coroutine, tween nâng cao, âm thanh theo nhóm
+
+- **Coroutine**: `this.startCoroutine(function* () { yield; /* frame sau */ yield 0.5; /* nửa giây */ yield fetch(...); yield* khác(); })`
+  — `stopCoroutine(handle)`, `stopAllCoroutines()`, tự dừng khi object bị xoá.
+- **Tween**: `Tween.move(go, vịTrí, giây)`, `Tween.rotate(go, gócĐộ, giây)`, `Tween.scale(go, 2, giây)`, `Tween.value(từ, đến, giây, v => …)`;
+  **chuỗi**: `Tween.sequence().append(() => Tween.move(...)).join(() => Tween.scale(...)).wait(0.3).call(fn).setLoops(2).play()`
+  (append = lần lượt, join = chạy cùng bước trước), `kill()`.
+- **Nhóm âm thanh** (mixer): AudioSource có `group` (Music, SFX…); `AudioEngine.setGroupVolume('Music', 0.5)` chỉnh cả nhóm.
+
 ## Script: mảng, invoke lặp lại, gizmo
 
 - Field mảng: `positions = [new Vector3(...)]` (mảng public có phần tử đầu tự nhận kiểu) hoặc
@@ -221,6 +230,10 @@ Gói `@rs/gameplay` (bản build chỉ kèm khi dùng):
 
 - **Chọn nhiều object**: sửa Transform chỉ áp trục vừa đổi cho tất cả (giữ nguyên các trục khác), sửa field của component có ở
   mọi object đã chọn; một lần Undo hoàn tác cả nhóm.
+- **Undo cho asset**: sửa UserData / Material trong Inspector, sửa Motion FSM, sửa clip animation đều Undo / Redo được (file
+  được ghi lại theo).
+- **Tìm tham chiếu**: chuột phải object ▸ Find References In Scene (lọc Hierarchies: `ref:<id>`), chuột phải asset ▸ Find
+  References In Scene (`asset:<đường dẫn>`) / In Project (danh sách file nhắc tới asset, in ra Console).
 - Scene đang mở bị sửa từ ngoài (editor khác, git…): tự nạp lại nếu chưa có thay đổi chưa lưu, nếu có thì Console cảnh báo
   (File ▸ Reload Scene để lấy bản trên đĩa).
 - Giao diện theo phong cách RE Engine: panel xám đậm, viền xanh cho panel đang dùng, tên trong Hierarchies in nghiêng (folder xanh), Macro Shelf dạng tab chữ + nút vuông nhãn xanh; mọi control (menu, ô chọn, checkbox, thanh trượt, ô màu, ô số X/Y/Z) đều tự vẽ.

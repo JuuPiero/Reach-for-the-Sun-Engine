@@ -1,4 +1,4 @@
-import { Color3, Quaternion, Vector3 } from './math';
+import { Color3, Quaternion, Vector3, quatFromEulerDeg } from './math';
 import type { Scene } from './Scene';
 import { SceneManager } from './SceneManager';
 
@@ -73,6 +73,29 @@ export class Tween {
     return t;
   }
 
+  // ---- shortcuts (GameObject transforms, any colour / number field) ----
+  /** Moves an object's local position. */
+  static move(go: { transform: object }, to: Vector3, duration: number, o?: TweenOptions): Tween {
+    return Tween.to(go.transform, { localPosition: to }, duration, o);
+  }
+  /** Rotates an object's local rotation to euler angles in degrees. */
+  static rotate(go: { transform: object }, eulerDeg: Vector3, duration: number, o?: TweenOptions): Tween {
+    return Tween.to(go.transform, { localRotation: quatFromEulerDeg(eulerDeg.x, eulerDeg.y, eulerDeg.z) }, duration, o);
+  }
+  /** Scales an object (a number = uniform). */
+  static scale(go: { transform: object }, to: Vector3 | number, duration: number, o?: TweenOptions): Tween {
+    return Tween.to(go.transform, { localScale: typeof to === 'number' ? new Vector3(to, to, to) : to }, duration, o);
+  }
+  /** Tweens a plain value, calling `set` every frame. */
+  static value(from: number, to: number, duration: number, set: (v: number) => void, o: TweenOptions = {}): Tween {
+    const box = { v: from };
+    return Tween.to(box, { v: to }, duration, { ...o, onUpdate: (k) => (set(box.v), o.onUpdate?.(k)) });
+  }
+  /** A sequence of tweens / waits / calls played in order (`append`) or together with the previous step (`join`). */
+  static sequence(): Sequence {
+    return new Sequence();
+  }
+
   /** Stops every tween on `target`. */
   static killTweensOf(target: object, scene?: Scene): void {
     const s = scene ?? SceneManager.active;
@@ -129,6 +152,66 @@ export class Tween {
     this.o.onComplete?.();
     this.resolve();
     return false;
+  }
+}
+
+type Step = { kind: 'tween'; make: () => Tween; join: boolean } | { kind: 'wait'; seconds: number } | { kind: 'call'; fn: () => void };
+
+/**
+ * Steps played one after another; `join` runs a tween together with the previous step. Tweens are created when their step
+ * starts (from the values at that moment). `play()` returns a promise for the end; `loops` (-1 = forever), `kill()`.
+ */
+export class Sequence {
+  private steps: Step[] = [];
+  private killed = false;
+  private running: Tween[] = [];
+  loops = 0;
+  append(make: () => Tween): this {
+    this.steps.push({ kind: 'tween', make, join: false });
+    return this;
+  }
+  join(make: () => Tween): this {
+    this.steps.push({ kind: 'tween', make, join: true });
+    return this;
+  }
+  wait(seconds: number): this {
+    this.steps.push({ kind: 'wait', seconds });
+    return this;
+  }
+  call(fn: () => void): this {
+    this.steps.push({ kind: 'call', fn });
+    return this;
+  }
+  setLoops(n: number): this {
+    this.loops = n;
+    return this;
+  }
+  kill(): void {
+    this.killed = true;
+    for (const t of this.running) t.kill();
+  }
+  async play(): Promise<void> {
+    for (let loop = 0; !this.killed && (this.loops < 0 || loop <= this.loops); loop++) {
+      let group: Promise<void>[] = [];
+      for (let i = 0; i < this.steps.length && !this.killed; i++) {
+        const s = this.steps[i];
+        if (s.kind === 'tween') {
+          const t = s.make();
+          this.running.push(t);
+          group.push(t.finished);
+          // wait for the group unless the next step joins it
+          const next = this.steps[i + 1];
+          if (!(next?.kind === 'tween' && next.join)) {
+            await Promise.all(group);
+            group = [];
+            this.running = [];
+          }
+        } else if (s.kind === 'wait') {
+          const sc = SceneManager.active;
+          if (sc) await sc.wait(s.seconds);
+        } else s.fn();
+      }
+    }
   }
 }
 
