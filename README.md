@@ -197,6 +197,15 @@ camera orbit (giữ chuột phải để xoay) qua VirtualCamera + CameraBrain. 
   alpha từ đầu (object) đến đuôi, `emitting`, `clear()`.
 - Macro Shelf ▸ VFX ▸ Line / Trail thêm vào object đang chọn.
 
+## Input: PlayerInput, đổi phím
+
+- **PlayerInput** (Macro Shelf ▸ Common ▸ Input): gửi các action của Project Settings ▸ Input tới script cùng object — nút:
+  `onJump()` khi bấm, `onJumpReleased()` khi thả; trục: `onHorizontal(giáTrị)` mỗi khi giá trị đổi. `pad` = tay cầm số mấy (nhiều
+  người chơi), `actions` giới hạn danh sách (trống = tất cả).
+- `Input.getVector('Horizontal', 'Vertical')` → `{ x, y }` (chéo không nhanh hơn).
+- **Đổi phím**: `await Input.rebind('Jump')` — phím bấm tiếp theo thành phím mới (Escape = huỷ, trả về null); `Input.saveBindings()`
+  (JSON các action đã đổi, lưu bằng SaveData), `Input.loadBindings(json)`, `Input.resetBindings()`.
+
 ## Script: coroutine, tween nâng cao, âm thanh theo nhóm
 
 - **Coroutine**: `this.startCoroutine(function* () { yield; /* frame sau */ yield 0.5; /* nửa giây */ yield fetch(...); yield* khác(); })`

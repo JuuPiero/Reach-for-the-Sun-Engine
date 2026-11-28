@@ -288,6 +288,12 @@ don't sample this texture (feedback loop), `forceLayerMaskCheck`; RawTexture per
 entries pruned after 120 frames. `MaterialCache.texture` routes `.rt.json` / `runtime:` paths there every frame (white placeholder
 while unresolved); sprites use those textures without cloning. Cameras with a target texture are never the screen camera.
 
+## 9j. Input additions (milestone 16)
+`Input.setActions` keeps a base copy (`resetBindings`), `saveBindings` = JSON of actions differing from it, `loadBindings`. `rebind`
+installs a one-shot key hook consumed by the DOM keydown handler (and `_simulateKey` in tests) before the key reaches `held`.
+`PlayerInput` (components/playerInput.ts) polls the action table every update in table order and sends messages to the object's
+other components (axis messages only on value changes).
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

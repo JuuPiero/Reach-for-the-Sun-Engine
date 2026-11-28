@@ -63,6 +63,17 @@ export const DEFAULT_INPUT_ACTIONS: InputAction[] = [
   { name: 'Cancel', keys: ['Escape'], buttons: ['B'] },
 ];
 const actions = new Map<string, InputAction>(DEFAULT_INPUT_ACTIONS.map((a) => [a.name, a]));
+/** The table set by setActions (project settings): resetBindings goes back to it. */
+let baseActions: InputAction[] = DEFAULT_INPUT_ACTIONS.map((a) => structuredClone(a));
+/** A pending rebind: the next key pressed is the new binding. */
+let rebinding: ((code: string) => void) | null = null;
+const keyPressed = (code: string): boolean => {
+  if (!rebinding) return false;
+  const r = rebinding;
+  rebinding = null;
+  r(code);
+  return true;
+};
 const anyOf = (codes: readonly string[] | undefined, set: Set<string>) => !!codes?.some((c) => set.has(c));
 
 export const Input = {
@@ -95,6 +106,7 @@ export const Input = {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       AudioEngine.resume();
+      if (keyPressed(e.code)) return e.preventDefault();
       if (!held.has(e.code)) down.add(e.code);
       held.add(e.code);
     };
@@ -239,7 +251,68 @@ export const Input = {
   /** Replaces the action table (Project Settings ▸ Input). */
   setActions(list: InputAction[]): void {
     actions.clear();
-    for (const a of list) if (a.name) actions.set(a.name, a);
+    for (const a of list) if (a.name) actions.set(a.name, structuredClone(a));
+    baseActions = list.map((a) => structuredClone(a));
+  },
+  /** Two axis actions as a vector (x, y), its length clamped to 1 (diagonals aren't faster). */
+  getVector(xAction: string, yAction: string, pad = 0): { x: number; y: number } {
+    let x = Input.getActionValue(xAction, pad);
+    let y = Input.getActionValue(yAction, pad);
+    const l = Math.hypot(x, y);
+    if (l > 1) (x /= l), (y /= l);
+    return { x, y };
+  },
+  /**
+   * Rebinding: the next key pressed replaces binding `index` of the action's `slot` (keys / negative / positive). Resolves with
+   * the key code (Escape cancels → null). Save the result with `saveBindings()`.
+   */
+  rebind(name: string, slot: 'keys' | 'negative' | 'positive' = 'keys', index = 0): Promise<string | null> {
+    const a = actions.get(name);
+    if (!a) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      rebinding = (code) => {
+        if (code === 'Escape') return resolve(null);
+        const list = [...(a[slot] ?? [])];
+        list[Math.min(index, list.length)] = code;
+        a[slot] = list;
+        resolve(code);
+      };
+    });
+  },
+  get isRebinding(): boolean {
+    return rebinding !== null;
+  },
+  cancelRebind(): void {
+    rebinding = null;
+  },
+  /** Current bindings as JSON (only actions that differ from the project table), for SaveData / localStorage. */
+  saveBindings(): string {
+    const changed = [...actions.values()].filter((a) => JSON.stringify(a) !== JSON.stringify(baseActions.find((b) => b.name === a.name)));
+    return JSON.stringify(changed);
+  },
+  /** Applies bindings saved by `saveBindings()` (unknown actions ignored). */
+  loadBindings(json: string): void {
+    try {
+      for (const a of JSON.parse(json) as InputAction[]) if (a?.name && actions.has(a.name)) actions.set(a.name, a);
+    } catch {
+      /* bad data: keep the current bindings */
+    }
+  },
+  /** Back to the project's bindings. */
+  resetBindings(): void {
+    actions.clear();
+    for (const a of baseActions) actions.set(a.name, structuredClone(a));
+  },
+  /** @internal tests / automation: press or release a key (as the DOM handlers do). */
+  _simulateKey(code: string, isDown: boolean): void {
+    if (isDown) {
+      if (keyPressed(code)) return;
+      if (!held.has(code)) down.add(code);
+      held.add(code);
+    } else {
+      held.delete(code);
+      up.add(code);
+    }
   },
   get actions(): InputAction[] {
     return [...actions.values()];

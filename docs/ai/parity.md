@@ -75,7 +75,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 
 ## Input
 - [x] Keys / mouse / gamepad / touch / pointer lock, input actions (Project Settings)
-- [ ] Action maps asset + rebinding + PlayerInput component, input debugger
+- [~] Rebinding + binding overrides + PlayerInput (Send Messages) + getVector; actions live in Project Settings (no separate action-map assets / control schemes / input debugger)
 
 ## Gameplay packages
 - [x] Navigation: navmesh bake (colliders / meshes) + agents + carving obstacles + modifiers + NavMesh queries (package @rs/navigation)

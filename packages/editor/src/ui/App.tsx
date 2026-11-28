@@ -432,6 +432,7 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'Group', icon: 'CollapseAll', action: () => editor.groupSelection(), title: 'Put the selection under a new object (Ctrl+G)' },
       { label: 'Duplicate', icon: 'Prefab', action: () => editor.duplicateSelection() },
       { label: 'Delete', icon: 'Trash', action: () => editor.deleteSelection() },
+      { label: 'Input', icon: 'Cursor', action: addComp('PlayerInput'), title: 'Add a Player Input (sends onJump / onHorizontal(v)… to the object’s scripts) to the selection' },
     ],
   },
   {

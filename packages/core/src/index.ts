@@ -29,6 +29,7 @@ export * from './Tween';
 export * from './Audio';
 export * from './components/audio';
 export * from './components/ui';
+export * from './components/playerInput';
 export * from './MouseEvents';
 export * from './Gizmos';
 export * from './SaveData';
