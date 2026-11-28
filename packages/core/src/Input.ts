@@ -69,6 +69,8 @@ export const Input = {
   /** Mouse position in the game view, CSS pixels from the top-left. */
   mouseX: 0,
   mouseY: 0,
+  /** The mouse (or first touch) is over the game view. */
+  mouseInside: false,
   /** Mouse movement since the previous frame. */
   mouseDeltaX: 0,
   mouseDeltaY: 0,
@@ -116,6 +118,7 @@ export const Input = {
       Input.mouseDeltaY += e.movementY;
       Input.mouseX = e.clientX - r.left;
       Input.mouseY = e.clientY - r.top;
+      Input.mouseInside = Input.mouseX >= 0 && Input.mouseY >= 0 && Input.mouseX < r.width && Input.mouseY < r.height;
     };
     const wh = (e: WheelEvent) => {
       Input.wheel += Math.sign(e.deltaY);
@@ -199,6 +202,16 @@ export const Input = {
   detach(): void {
     detach?.();
     Input.reset();
+  },
+  /** @internal tests / automation: press or release a mouse button (as the DOM handlers do). */
+  _simulateMouse(button: number, isDown: boolean): void {
+    if (isDown) {
+      mouseHeld.add(button);
+      mouseDown.add(button);
+    } else {
+      mouseHeld.delete(button);
+      mouseUp.add(button);
+    }
   },
   reset(): void {
     held.clear();

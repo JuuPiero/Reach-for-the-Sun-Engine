@@ -16,5 +16,6 @@ import './environment';
 import './post';
 import './shadows';
 import './debugLines';
+import './lines';
 import './picking';
 export * from './index';

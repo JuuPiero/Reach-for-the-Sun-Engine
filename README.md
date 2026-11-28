@@ -74,6 +74,15 @@ export class Player extends Behavior {
   CharacterController hoặc Physics) — xem mục Build game. Runtime view vẽ khung dây collider của object đang chọn (xanh lá = vật cản, vàng = trigger); nút **Colliders**
   để hiện tất cả.
 
+- **Joint** (Add Component ▸ Physics ▸ Joint, Macro Shelf ▸ Dynamics ▸ Hinge / Ball / Spring): nối body của object (cần RigidBody
+  Dynamic) với **Connected Body** hoặc một điểm cố định trong thế giới. Loại: Fixed (hàn chặt), Hinge (bản lề quanh Axis, giới
+  hạn góc Min / Max độ, motor độ / giây), Ball (khớp cầu), Slider (trượt dọc Axis, giới hạn mét, motor m/s), Spring (lò xo về
+  Rest Length, Stiffness, Damping), Rope (dây, tối đa Rest Length). Anchor tính theo không gian của object; Connected Anchor tự lấy
+  vị trí lúc tạo (hoặc tắt Auto Connected Anchor để tự nhập). Break Force > 0: vượt lực này thì khớp gãy, script nhận
+  `onJointBreak(lực)` và component bị tắt (lực ước tính từ chuyển động của body). Runtime view vẽ anchor / trục / đường nối (cam).
+- **Chuột trên collider** (khi Play): `onMouseEnter / onMouseOver / onMouseExit / onMouseDown / onMouseDrag / onMouseUp /
+  onMouseUpAsButton()` trên script của object có collider (hoặc cha gần nhất có hàm đó) — tia từ Camera.main qua con trỏ.
+
 ## Motion (animation)
 
 - **Motion** (đặt cùng object có Mesh dạng Model `.glb`/`.gltf`): phát các clip animation của model, chuyển clip có làm mờ
@@ -87,6 +96,25 @@ export class Player extends Behavior {
 
 - **Skinned mesh**: model glTF / GLB có skin (xương) chạy trực tiếp — Motion điều khiển các clip của nó như model thường (cross-fade,
   FSM). Demo: xúc tu `Assets/Models/Tentacle.glb` (4 xương, clip Idle / Wiggle, tạo bằng `scripts/gen-skinned.mjs`) trong folder Gimmick.
+
+## Line / Trail Renderer
+
+- **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng
+  Start / End Width, màu + alpha từ đầu đến cuối, Additive (phát sáng). Luôn quay về phía camera. Script: `positionCount`,
+  `setPosition(i, p)`, `getPosition(i)`, `setPositions(list)`.
+- **TrailRenderer**: vệt theo đường object đã đi trong `time` giây (khi Play), điểm mới sau mỗi Min Vertex Distance, rộng / màu /
+  alpha từ đầu (object) đến đuôi, `emitting`, `clear()`.
+- Macro Shelf ▸ VFX ▸ Line / Trail thêm vào object đang chọn.
+
+## Script: mảng, invoke lặp lại, gizmo
+
+- Field mảng: `positions = [new Vector3(...)]` (mảng public có phần tử đầu tự nhận kiểu) hoặc
+  `@field({ type: 'gameobject', array: true }) targets: GameObject[] = []` (mọi kiểu field). Inspector: số phần tử, nút +,
+  từng phần tử (xoá bằng thùng rác), một lần Undo cho mỗi thay đổi.
+- `this.invokeRepeating(fn, delay, interval)` (theo lưới thời gian, không trôi), `this.cancelInvoke()` huỷ cả `invoke` đang chờ.
+- `onDrawGizmos()` / `onDrawGizmosSelected()` (chỉ trong editor): vẽ bằng `Gizmos.color`, `Gizmos.matrix`, `drawLine`, `drawRay`,
+  `drawWireCube`, `drawWireSphere`, `drawWireCircle`, `drawCross`. Editor tự vẽ: Joint, tầm chiếu Point / Spot light, khoảng
+  Min / Max của AudioSource 3D, khung nhìn Camera (khi chọn). Nút icon đèn của Runtime view bật / tắt gizmo.
 
 ## Editor
 

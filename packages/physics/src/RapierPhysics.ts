@@ -3,6 +3,7 @@ import {
   CharacterController,
   Collider,
   Debug,
+  Joint,
   Matrix,
   Physics,
   Quaternion,
@@ -49,8 +50,23 @@ interface BodyRec {
   controller: RAPIER.KinematicCharacterController | null;
   seen: number;
 }
+interface JointRec {
+  comp: Joint;
+  /** null for springs (forces applied by the provider). */
+  joint: RAPIER.ImpulseJoint | null;
+  /** Spring anchors in each body's frame (own body, base body). */
+  spring?: { own: Vector3; base: Vector3; baseBody: RAPIER.RigidBody };
+  sig: string;
+  body: BodyRec;
+  other: BodyRec | null;
+  /** Linear velocity of the joint's body at the previous step (force estimate). */
+  prevV: Vector3 | null;
+}
 interface WorldRec {
   world: RAPIER.World;
+  joints: Map<Joint, JointRec>;
+  /** Fixed body joints attach to when they have no connected body. */
+  ground: RAPIER.RigidBody | null;
   events: RAPIER.EventQueue;
   bodies: Map<GameObject, BodyRec>;
   byHandle: Map<number, ColliderRec>;
@@ -78,7 +94,7 @@ export class RapierPhysics implements PhysicsProvider {
     let w = this.worlds.get(scene);
     if (!w) {
       const g = Physics.gravity;
-      w = { world: new RAPIER.World({ x: g.x, y: g.y, z: g.z }), events: new RAPIER.EventQueue(true), bodies: new Map(), byHandle: new Map(), gen: 0, stepped: false };
+      w = { world: new RAPIER.World({ x: g.x, y: g.y, z: g.z }), joints: new Map(), ground: null, events: new RAPIER.EventQueue(true), bodies: new Map(), byHandle: new Map(), gen: 0, stepped: false };
       this.worlds.set(scene, w);
     }
     return w;
@@ -177,6 +193,163 @@ export class RapierPhysics implements PhysicsProvider {
       for (const [c, cr] of rec.colliders) if (!keep.has(c)) this.removeCollider(w, cr);
     }
     for (const rec of [...w.bodies.values()]) if (rec.seen !== gen) this.removeBody(w, rec);
+    this.syncJoints(scene, w);
+  }
+
+  // ---- joints -------------------------------------------------------------------------------------------------------------
+
+  /** Joint components → Rapier impulse joints (recreated when a field or one of the bodies changes). */
+  private syncJoints(scene: Scene, w: WorldRec): void {
+    const keep = new Set<Joint>();
+    for (const go of scene.allGameObjects()) {
+      if (go.destroyed || !go.activeInHierarchy) continue;
+      for (const j of go.getComponents(Joint)) {
+        if (!j.enabled || j._broken) continue;
+        const body = w.bodies.get(go);
+        if (!body) continue;
+        const otherGo = j.connectedBody && !j.connectedBody.destroyed && j.connectedBody.activeInHierarchy ? j.connectedBody : null;
+        const other = otherGo ? (w.bodies.get(otherGo) ?? null) : null;
+        if (otherGo && !other) continue; // the connected object has no body (yet)
+        keep.add(j);
+        const v = (x: Vector3) => `${r4(x.x)},${r4(x.y)},${r4(x.z)}`;
+        const sig = [j.jointType, v(j.anchor), j.autoConnectedAnchor || v(j.connectedAnchor), v(j.axis), j.enableCollision, j.useLimits, j.min, j.max, j.useMotor, j.motorSpeed, j.motorForce, j.restLength, j.stiffness, j.damping, body.body.handle, other?.body.handle ?? -1].join('|');
+        const old = w.joints.get(j);
+        if (old && old.sig === sig) continue;
+        if (old) this.removeJoint(w, old);
+        this.createJoint(w, j, body, other, sig);
+      }
+    }
+    for (const [j, rec] of [...w.joints]) if (!keep.has(j)) this.removeJoint(w, rec);
+  }
+
+  private createJoint(w: WorldRec, j: Joint, body: BodyRec, other: BodyRec | null, sig: string): void {
+    const m = j.gameObject.transform.worldMatrix;
+    const worldAnchor = Vector3.TransformCoordinates(j.anchor, m);
+    const worldAxis = Vector3.TransformNormal(j.axis.lengthSquared() > 1e-9 ? j.axis : new Vector3(1, 0, 0), m).normalize();
+    const b1 = body.body;
+    if (!other && !w.ground) w.ground = w.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+    const b2 = other ? other.body : w.ground!;
+    // anchors / axes in each body's own (unscaled) frame
+    const local = (b: RAPIER.RigidBody, p: Vector3) => {
+      const t = b.translation();
+      const r = b.rotation();
+      const inv = Quaternion.Inverse(new Quaternion(r.x, r.y, r.z, r.w));
+      return p.subtract(new Vector3(t.x, t.y, t.z)).applyRotationQuaternion(inv);
+    };
+    const localDir = (b: RAPIER.RigidBody, d: Vector3) => {
+      const r = b.rotation();
+      return d.applyRotationQuaternion(Quaternion.Inverse(new Quaternion(r.x, r.y, r.z, r.w))).normalize();
+    };
+    const a1 = local(b1, worldAnchor);
+    const connected = j.autoConnectedAnchor ? worldAnchor : j.connectedBody ? Vector3.TransformCoordinates(j.connectedAnchor, j.connectedBody.transform.worldMatrix) : j.connectedAnchor.clone();
+    const a2 = local(b2, connected);
+    const ax1 = localDir(b1, worldAxis);
+    const ax2 = localDir(b2, worldAxis);
+    let data: RAPIER.JointData;
+    switch (j.jointType) {
+      case 'Fixed': {
+        // own frame = q1⁻¹ q2: the bodies keep their current relative rotation
+        const r1 = b1.rotation();
+        const r2 = b2.rotation();
+        const f1 = Quaternion.Inverse(new Quaternion(r1.x, r1.y, r1.z, r1.w)).multiply(new Quaternion(r2.x, r2.y, r2.z, r2.w));
+        data = RAPIER.JointData.fixed(a2, { x: 0, y: 0, z: 0, w: 1 }, a1, { x: f1.x, y: f1.y, z: f1.z, w: f1.w });
+        break;
+      }
+      case 'Hinge':
+        data = RAPIER.JointData.revoluteWithAxes(a2, a1, ax2, ax1);
+        break;
+      case 'Slider':
+        data = RAPIER.JointData.prismatic(a2, a1, ax2);
+        break;
+      case 'Spring':
+        // Hooke force applied before every step (applySprings): Rapier's spring joint did not move the bodies here
+        w.joints.set(j, { comp: j, joint: null, sig, body, other, prevV: null, spring: { own: a1, base: a2, baseBody: b2 } });
+        b1.wakeUp();
+        return;
+      case 'Rope':
+        data = RAPIER.JointData.rope(j.restLength, a2, a1);
+        break;
+      default:
+        data = RAPIER.JointData.spherical(a2, a1);
+    }
+    // parent 1 = the base (connected body / world), parent 2 = this object: limits and motors measure this object's motion
+    const joint = w.world.createImpulseJoint(data, b2, b1, true);
+    joint.setContactsEnabled(j.enableCollision);
+    if (j.jointType === 'Hinge' || j.jointType === 'Slider') {
+      const unit = joint as RAPIER.UnitImpulseJoint;
+      const k = j.jointType === 'Hinge' ? Math.PI / 180 : 1;
+      if (j.useLimits) unit.setLimits(Math.min(j.min, j.max) * k, Math.max(j.min, j.max) * k);
+      if (j.useMotor) unit.configureMotorVelocity(j.motorSpeed * k, j.motorForce);
+    }
+    w.joints.set(j, { comp: j, joint, sig, body, other, prevV: null });
+  }
+
+  private removeJoint(w: WorldRec, rec: JointRec): void {
+    if (rec.joint && w.world.getImpulseJoint(rec.joint.handle)) w.world.removeImpulseJoint(rec.joint, true);
+    w.joints.delete(rec.comp);
+  }
+
+  /** Spring joints: F = k (d − rest) + c · closing speed along the anchors' line, on both bodies at their anchors. */
+  private applySprings(w: WorldRec): void {
+    const world = (b: RAPIER.RigidBody, p: Vector3) => {
+      const t = b.translation();
+      const r = b.rotation();
+      return p.applyRotationQuaternion(new Quaternion(r.x, r.y, r.z, r.w)).addInPlace(new Vector3(t.x, t.y, t.z));
+    };
+    const pointVel = (b: RAPIER.RigidBody, p: Vector3) => {
+      const v = b.linvel();
+      const av = b.angvel();
+      const t = b.translation();
+      return new Vector3(v.x, v.y, v.z).addInPlace(Vector3.Cross(new Vector3(av.x, av.y, av.z), p.subtract(new Vector3(t.x, t.y, t.z))));
+    };
+    for (const rec of w.joints.values()) {
+      const sp = rec.spring;
+      if (!sp) continue;
+      const j = rec.comp;
+      const b1 = rec.body.body;
+      const p1 = world(b1, sp.own);
+      const p2 = world(sp.baseBody, sp.base);
+      const d = p2.subtract(p1);
+      const len = d.length();
+      if (len < 1e-6) continue;
+      const dir = d.scale(1 / len);
+      const rel = Vector3.Dot(pointVel(sp.baseBody, p2).subtract(pointVel(b1, p1)), dir);
+      const mag = j.stiffness * (len - j.restLength) + j.damping * rel;
+      const force = dir.scale(mag);
+      j._force = Math.abs(mag);
+      b1.addForceAtPoint({ x: force.x, y: force.y, z: force.z }, { x: p1.x, y: p1.y, z: p1.z }, true);
+      if (sp.baseBody.isDynamic()) sp.baseBody.addForceAtPoint({ x: -force.x, y: -force.y, z: -force.z }, { x: p2.x, y: p2.y, z: p2.z }, true);
+    }
+  }
+
+  /**
+   * Joint forces after a step: Rapier does not expose joint impulses, so the force on a jointed dynamic body is estimated from
+   * its motion (m · (a − g), exact when the joint is the only other force, as for a hanging chain link). Above `breakForce`
+   * the joint is removed, `onJointBreak(force)` is called and the component disabled.
+   */
+  private checkJoints(w: WorldRec, dt: number): void {
+    const g = Physics.gravity;
+    for (const rec of [...w.joints.values()]) {
+      const j = rec.comp;
+      if (rec.body.kind !== 'dynamic' || dt <= 0) continue;
+      if (!rec.spring) {
+      const lv = rec.body.body.linvel();
+      const v = new Vector3(lv.x, lv.y, lv.z);
+      if (rec.prevV) {
+        const a = v.subtract(rec.prevV).scale(1 / dt);
+        const gs = rec.body.body.gravityScale();
+        j._force = a.subtract(g.scale(gs)).length() * rec.body.body.mass();
+      }
+      rec.prevV = v;
+      }
+      if (j.breakForce > 0 && j._force > j.breakForce) {
+        this.removeJoint(w, rec);
+        j._broken = true;
+        const force = j._force;
+        j.enabled = false;
+        this.fire(j.gameObject, 'onJointBreak', force);
+      }
+    }
   }
 
   /** Collider description of a component, relative to its owner body. */
@@ -235,6 +408,8 @@ export class RapierPhysics implements PhysicsProvider {
   private removeBody(w: WorldRec, rec: BodyRec): void {
     for (const cr of rec.colliders.values()) w.byHandle.delete(cr.collider.handle);
     if (rec.controller) w.world.removeCharacterController(rec.controller);
+    // Rapier removes the body's joints with it
+    for (const [j, jr] of [...w.joints]) if (jr.body === rec || jr.other === rec) w.joints.delete(j);
     w.world.removeRigidBody(rec.body);
     w.bodies.delete(rec.go);
   }
@@ -247,8 +422,10 @@ export class RapierPhysics implements PhysicsProvider {
     w.world.gravity = { x: g.x, y: g.y, z: g.z };
     this.sync(scene, w);
     w.world.timestep = dt;
+    if (w.joints.size) this.applySprings(w);
     w.world.step(w.events);
     w.stepped = true;
+    if (w.joints.size) this.checkJoints(w, dt);
     // dynamic bodies → Transforms
     for (const rec of w.bodies.values()) {
       if (rec.kind !== 'dynamic' || rec.body.isSleeping()) continue;
@@ -306,7 +483,7 @@ export class RapierPhysics implements PhysicsProvider {
     for (const c of calls) c();
   }
 
-  private fire(go: GameObject, method: 'onTriggerEnter' | 'onTriggerExit' | 'onCollisionEnter' | 'onCollisionExit', arg: unknown): void {
+  private fire(go: GameObject, method: 'onTriggerEnter' | 'onTriggerExit' | 'onCollisionEnter' | 'onCollisionExit' | 'onJointBreak', arg: unknown): void {
     if (go.destroyed) return;
     for (const c of go.components) {
       const f = (c as unknown as Record<string, ((a: unknown) => void) | undefined>)[method];

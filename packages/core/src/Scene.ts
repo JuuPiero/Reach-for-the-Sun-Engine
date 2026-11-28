@@ -140,6 +140,8 @@ export class Scene {
   }
   /** Bumped by structural changes (objects / folders added, removed, moved). */
   version = 0;
+  /** @internal mouse messages (MouseEvents.ts installs it; no import cycle with Camera). */
+  static _mouseHook: ((s: Scene) => void) | null = null;
 
   constructor(name = 'Scene') {
     this.name = name;
@@ -345,6 +347,7 @@ export class Scene {
       Physics.provider?.step(this, fdt);
     }
     if (steps === Physics.maxSubSteps) this._physicsTime = Math.min(this._physicsTime, fdt);
+    Scene._mouseHook?.(this);
     const all = this.allGameObjects();
     for (const g of all)
       for (const c of g.components)
@@ -358,9 +361,10 @@ export class Scene {
     // timers (Behavior.wait / invoke) and tweens, in play time
     this.time += Application.deltaTime;
     if (this._timers.length) {
-      const due = this._timers.filter((t) => t.at <= this.time);
+      const now = this.time + 1e-9; // float sums of frame times (0.1 × 8 = 0.7999…)
+      const due = this._timers.filter((t) => t.at <= now);
       if (due.length) {
-        this._timers = this._timers.filter((t) => t.at > this.time);
+        this._timers = this._timers.filter((t) => t.at > now);
         for (const t of due) {
           const owner = t.owner as { gameObject?: { destroyed: boolean } } | null;
           if (t.cancelled || owner?.gameObject?.destroyed) continue;

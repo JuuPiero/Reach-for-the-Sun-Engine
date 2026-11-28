@@ -8,7 +8,7 @@ import type { Color3, Color4 } from '@babylonjs/core/Maths/math';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { IShadowLight } from '@babylonjs/core/Lights/shadowLight';
 import type { Light } from '@babylonjs/core/Lights/light';
-import type { DebugLine, Environment, ParticleSystem } from '@rs/core';
+import type { Component, DebugLine, Environment, ParticleSystem } from '@rs/core';
 
 /**
  * Optional parts of the Babylon renderer. BabylonBackend itself only knows transforms, StandardMaterial, lights and cameras;
@@ -18,6 +18,7 @@ import type { DebugLine, Environment, ParticleSystem } from '@rs/core';
  *   particles.ts        ParticleSystem                environment.ts sky / fog / tone mapping (Environment)
  *   post.ts             bloom / FXAA pipeline         shadows.ts     shadow maps of directional / spot lights
  *   debugLines.ts       Debug.drawLine                picking.ts     ray picking (editor)
+ *   lines.ts            LineRenderer / TrailRenderer (custom renderers: RenderModules.custom[typeName])
  * The editor imports all of them (`all.ts`); game builds import only what the build plan found in the shipped content
  * (`virtual:rs/modules`, packages/runtime/vite/buildPlan.ts), so unused Babylon code never reaches the bundle.
  */
@@ -55,7 +56,24 @@ export interface DebugLinesLike {
   dispose(): void;
 }
 
+/** Per-frame context of a custom component renderer. */
+export interface CustomRenderContext {
+  scene: BScene;
+  node: TransformNode;
+  /** The object is drawn (draw flags, component enabled). */
+  visible: boolean;
+  /** Camera of the previous frame (camera-facing geometry). */
+  camera: BCamera | null;
+}
+/** Draws one component type (lines, trails, package components): state = whatever the renderer keeps per component. */
+export interface CustomRenderer<S = unknown> {
+  sync(c: Component, state: S | undefined, ctx: CustomRenderContext): S;
+  dispose(state: S): void;
+}
+
 export interface RenderModuleSet {
+  /** Renderers of other component types, by registered type name. */
+  custom: Record<string, CustomRenderer>;
   /** Primitive builders by Mesh shape (unit size). */
   shapes: Partial<Record<string, (name: string, scene: BScene) => BMesh>>;
   /** Light factories by RS light kind (lights/<kind>.ts). */
@@ -69,7 +87,7 @@ export interface RenderModuleSet {
   picking?: true;
 }
 
-export const RenderModules: RenderModuleSet = { shapes: {}, lights: {} };
+export const RenderModules: RenderModuleSet = { shapes: {}, lights: {}, custom: {} };
 
 const warned = new Set<string>();
 /** One console warning per missing module (content that needs a module the build left out). */

@@ -1,4 +1,4 @@
-import { Component } from '../GameObject';
+import { Component, type GameObject } from '../GameObject';
 import { Vector3 } from '../math';
 import { Physics } from '../Physics';
 import { field, Types } from '../reflection';
@@ -119,6 +119,55 @@ export class CharacterController extends Component {
   }
 }
 
+export const JOINT_TYPES = ['Fixed', 'Hinge', 'Ball', 'Slider', 'Spring', 'Rope'] as const;
+export type JointType = (typeof JOINT_TYPES)[number];
+
+/**
+ * Connects the object's body (it needs a Dynamic RigidBody) to another body (`connectedBody`) or to a fixed point of the world.
+ * - Fixed: welded. Hinge: rotates around `axis` (limits in degrees, motor in degrees / s). Ball: rotates freely around the anchor.
+ * - Slider: moves along `axis` (limits in metres, motor in m / s). Spring: pulled back to `restLength`. Rope: at most `restLength`.
+ * The anchor is in the object's local space; the connected body's anchor is taken from the pose when the joint is created.
+ * `breakForce` > 0: the joint breaks above that force (newtons, estimated from the body's motion) — behaviors receive
+ * `onJointBreak(force)` and the component is disabled.
+ */
+export class Joint extends Component {
+  @field({ type: 'enum', options: JOINT_TYPES }) jointType: JointType = 'Hinge';
+  /** Other body (an object with a RigidBody); none = attached to the world. */
+  @field({ type: 'gameobject' }) connectedBody: GameObject | null = null;
+  /** Anchor point (local space of this object). */
+  anchor = new Vector3(0, 0, 0);
+  /** The connected anchor is where the anchor is when the joint is created (else `connectedAnchor`). */
+  autoConnectedAnchor = true;
+  /** Anchor on the connected body (its local space), or a world point without one. */
+  @field({ visibleIf: (j: Joint) => !j.autoConnectedAnchor }) connectedAnchor = new Vector3(0, 0, 0);
+  /** Hinge / slider axis (local space). */
+  @field({ visibleIf: (j: Joint) => j.jointType === 'Hinge' || j.jointType === 'Slider' }) axis = new Vector3(1, 0, 0);
+  /** The two bodies still collide with each other. */
+  enableCollision = false;
+  @field({ header: 'Limits', visibleIf: (j: Joint) => j.jointType === 'Hinge' || j.jointType === 'Slider' }) useLimits = false;
+  @field({ visibleIf: (j: Joint) => j.useLimits && (j.jointType === 'Hinge' || j.jointType === 'Slider') }) min = -45;
+  @field({ visibleIf: (j: Joint) => j.useLimits && (j.jointType === 'Hinge' || j.jointType === 'Slider') }) max = 45;
+  @field({ header: 'Motor', visibleIf: (j: Joint) => j.jointType === 'Hinge' || j.jointType === 'Slider' }) useMotor = false;
+  @field({ visibleIf: (j: Joint) => j.useMotor && (j.jointType === 'Hinge' || j.jointType === 'Slider') }) motorSpeed = 90;
+  @field({ min: 0, visibleIf: (j: Joint) => j.useMotor && (j.jointType === 'Hinge' || j.jointType === 'Slider') }) motorForce = 10;
+  @field({ header: 'Spring / Rope', min: 0, step: 0.05, visibleIf: (j: Joint) => j.jointType === 'Spring' || j.jointType === 'Rope' }) restLength = 1;
+  @field({ min: 0, visibleIf: (j: Joint) => j.jointType === 'Spring' }) stiffness = 20;
+  @field({ min: 0, visibleIf: (j: Joint) => j.jointType === 'Spring' }) damping = 1;
+  /** 0 = unbreakable. */
+  @field({ header: 'Breaking', min: 0 }) breakForce = 0;
+  /** @internal set by the provider when the joint broke (play mode). */
+  _broken = false;
+  /** Last estimated joint force (newtons, play mode). */
+  get currentForce(): number {
+    return this._force;
+  }
+  /** @internal */ _force = 0;
+  get broken(): boolean {
+    return this._broken;
+  }
+}
+
 Types.register(Collider, 'Collider', 'component', { menu: 'Physics/Collider' });
+Types.register(Joint, 'Joint', 'component', { menu: 'Physics/Joint' });
 Types.register(RigidBody, 'RigidBody', 'component', { menu: 'Physics/RigidBody', single: true });
 Types.register(CharacterController, 'CharacterController', 'component', { menu: 'Physics/CharacterController', single: true });

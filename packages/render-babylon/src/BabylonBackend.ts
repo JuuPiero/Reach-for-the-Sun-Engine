@@ -14,10 +14,10 @@ import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import type { Camera as BCamera } from '@babylonjs/core/Cameras/camera';
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { Color3, Color4, Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math';
-import { AmbientLight, Application, Assets, Camera, Debug, DirectionalLight, Environment, Mesh, Motion, ParticleSystem, PointLight, SpotLight, type GameObject, type Material as RSMaterial, type Scene } from '@rs/core';
+import { AmbientLight, Application, Assets, Camera, Debug, Types, DirectionalLight, Environment, Mesh, Motion, ParticleSystem, PointLight, SpotLight, type GameObject, type Material as RSMaterial, type Scene, type DebugLine } from '@rs/core';
 import type { Material as BMaterial } from '@babylonjs/core/Materials/material';
 import { MaterialCache } from './materials';
-import { missingModule, RenderModules, type DebugLinesLike, type EnvironmentLike, type ParticleEntryLike, type ShadowGeneratorLike } from './modules';
+import { missingModule, RenderModules, type CustomRenderer, type DebugLinesLike, type EnvironmentLike, type ParticleEntryLike, type ShadowGeneratorLike } from './modules';
 import { Color4 as BColor4 } from '@babylonjs/core/Maths/math.color';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 
@@ -46,6 +46,8 @@ interface Entry {
   particles?: ParticleEntryLike;
   light?: { comp: object; light: Light; shadows: ShadowGeneratorLike | null };
   camera?: { comp: Camera; camera: TargetCamera };
+  /** Custom component renderers (RenderModules.custom) and their state, by component. */
+  custom?: Map<object, { r: CustomRenderer; state: unknown }>;
 }
 
 export interface SyncOptions {
@@ -61,6 +63,8 @@ export interface SyncOptions {
   dt?: number;
   /** Skip post-processing (bloom / FXAA): editor "Rendering: No Post". */
   noPost?: boolean;
+  /** More lines drawn like debug lines (editor gizmos). */
+  extraLines?: readonly DebugLine[];
   /** Draw Debug.drawLine lines (default Debug.showLines). */
   debugLines?: boolean;
 }
@@ -179,6 +183,7 @@ export class BabylonBackend {
         e.particles.ps.dispose(false);
         e.particles = undefined;
       }
+      this.syncCustom(go, e, visible);
       if (!env) {
         const en = go.getComponent(Environment);
         if (en?.enabled && active) env = en;
@@ -220,7 +225,8 @@ export class BabylonBackend {
       this.scene.clearColor = new BColor4(cc.r, cc.g, cc.b, 1);
     }
     this.materials.prune();
-    const lines = (opts.debugLines ?? Debug.showLines) ? Debug._lines : [];
+    const dbg = (opts.debugLines ?? Debug.showLines) ? Debug._lines : [];
+    const lines = opts.extraLines?.length ? [...dbg, ...opts.extraLines] : dbg;
     if (this.debugLines) this.debugLines.sync(lines);
     else if (lines.length) missingModule('debugLines', 'Debug.drawLine');
     void receivers;
@@ -452,7 +458,30 @@ export class BabylonBackend {
     e.light = undefined;
   }
 
+  /** Components drawn by custom renderers (RenderModules.custom): created / updated / disposed with their component. */
+  private syncCustom(go: GameObject, e: Entry, visible: boolean): void {
+    const custom = RenderModules.custom;
+    let seen: Set<object> | null = null;
+    for (const c of go.components) {
+      const r = custom[Types.nameOf(c.constructor)];
+      if (!r) continue;
+      (seen ??= new Set()).add(c);
+      e.custom ??= new Map();
+      const rec = e.custom.get(c);
+      const state = r.sync(c, rec?.state, { scene: this.scene, node: e.node, visible: visible && c.enabled, camera: this.scene.activeCamera });
+      if (!rec) e.custom.set(c, { r, state });
+      else rec.state = state;
+    }
+    if (e.custom)
+      for (const [c, rec] of e.custom)
+        if (!seen?.has(c)) {
+          rec.r.dispose(rec.state);
+          e.custom.delete(c);
+        }
+  }
+
   private disposeEntry(go: GameObject, e: Entry): void {
+    if (e.custom) for (const rec of e.custom.values()) rec.r.dispose(rec.state);
     this.disposeMesh(e);
     this.disposeLight(e);
     e.particles?.ps.dispose(false);

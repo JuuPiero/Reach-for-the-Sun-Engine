@@ -1,3 +1,4 @@
+import * as RSCore from '@rs/core';
 import {
   AmbientLight,
   Application,
@@ -662,7 +663,10 @@ export class Editor {
       return 0;
     }
     this.recordUndo(`Add ${type}`);
-    for (const g of objs) init?.(g.addComponent(type));
+    for (const g of objs) {
+      const c = g.addComponent(type); // not inside init?.(…): an optional call skips evaluating its arguments
+      init?.(c);
+    }
     this.changed(true);
     return objs.length;
   }
@@ -708,7 +712,8 @@ export class Editor {
     this.recordUndo(`Edit ${name}`, coalesce);
     for (const t of [target, ...others]) {
       // each object gets its own copy of value types (vectors / colours are mutable)
-      const v = t === target ? value : (value as { clone?: () => unknown } | null)?.clone ? (value as { clone: () => unknown }).clone() : value;
+      const copy = (x: unknown): unknown => (Array.isArray(x) ? x.map(copy) : (x as { clone?: () => unknown } | null)?.clone ? (x as { clone: () => unknown }).clone() : x);
+      const v = t === target ? value : copy(value);
       (t as Record<string, unknown>)[name] = v;
       const c = t as Component;
       if (typeof c.onValidate === 'function') {
@@ -1175,3 +1180,5 @@ export function findObjectJson(scene: SceneJson, id: number): GameObjectJson | n
 
 export const editor = new Editor();
 (window as unknown as { __rsEditor: Editor }).__rsEditor = editor;
+// automation (e2e scripts): the engine API of this page
+(window as unknown as { __rsCore: unknown }).__rsCore = RSCore;

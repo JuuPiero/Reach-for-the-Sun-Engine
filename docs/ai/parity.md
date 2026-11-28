@@ -1,0 +1,110 @@
+# PiaEngine feature parity checklist
+
+The owner wants RS Engine to have every feature of PiaEngine (F:\Workspace\ts\PiaEngine — its README "Đối chiếu với Unity"
+table, docs/ai/architecture.md and docs/ai/api are the reference), under RE-style names (`rs.*`) and the RE-like editor look.
+Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep this file current when a milestone lands.
+
+## Core / scripting
+- [x] GameObject / Component / Transform, Folders, update / draw flags, tags, layers (16)
+- [x] Behavior lifecycle: awake / start / update / lateUpdate / fixedUpdate / onDestroy, exceptions to the Console
+- [~] onEnable / onDisable callbacks (enabled flag exists, no callbacks)
+- [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges
+- [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
+- [ ] Odin-style inspector attributes (`@button`, `@showIf`, groups), custom property drawers, custom inspectors
+- [x] UserData (≈ ScriptableObject) with create menu, shared instance per file
+- [~] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke` (no coroutines / generators, no Awaitable with cancellation)
+- [x] Tween (numbers / Vector3 / Color3 fields)
+- [ ] DOTween-style shortcuts (`transform.doMove`), sequences, tween component with edit preview
+- [x] SaveData (≈ PlayerPrefs, namespaced localStorage)
+- [x] Live script reload keeping data, MissingComponent kept on load
+- [ ] Resources-like loading by name (`Assets.load*` by path exists)
+- [ ] TextAsset / JSON / binary assets
+- [ ] Editor scripting API (menu items, custom windows, IMGUI)
+- [ ] Packages (npm-based engine packages, package manager window, `.rspackage` export / import)
+- [ ] C# / visual scripting
+
+## Scenes / prefabs
+- [x] `.scn.json` scenes, linked folders (sub-scenes), additive load / unload, dontDestroyOnLoad
+- [x] Prefabs: instances with overrides, prefab mode, apply / revert / unpack, nested prefabs
+- [x] Undo / redo (scene snapshots), multi-select editing
+- [~] Undo for asset edits (UserData / material / FSM edits are saved immediately, no undo)
+- [ ] Find references in scene / project
+
+## Rendering
+- [x] Babylon backend mirroring scenes, primitives, glTF / GLB models, StandardMaterial assets (`.mat.json`), textures + tiling
+- [x] Lights: directional (shadows) / point / spot / ambient
+- [x] Environment: sky gradient / texture, fog, tone mapping, bloom / FXAA, sky reflections
+- [x] Particle system (shape, rate, bursts, size / colour over life)
+- [x] Debug.drawLine / drawRay
+- [x] Skinned meshes + Motion (clips of the model, cross-fade, FSM)
+- [x] Line renderer / trail renderer (camera-facing ribbons, start → end width / colour / alpha)
+- [ ] Low-level graphics: RenderTexture + camera target texture, runtime Texture2D, Graphics.drawMesh / blit, post effects from materials, GL
+- [ ] Custom shaders (ShaderLab-like files), shader globals, shader graph
+- [ ] GPU instancing control, baked (GPU) animation crowds
+- [ ] Reflection / light probes, skybox cubemaps
+- [ ] Render pipeline asset with volumes (URP-like), camera stacking
+- [ ] Sprite rendering (SpriteRenderer, sprite sheets / editor, 9-slice), sorting layers, sprite masks
+- [ ] Render stats window (draw calls / triangles) — the Runtime view overlay shows meshes / triangles
+
+## Animation
+- [x] Model clips driven by Motion, Motion FSM (`.fsm.json`) with parameters / transitions / conditions, FSM editor
+- [ ] Property animation clips (keyframed fields / transforms of any object) + Animation window (dopesheet, curves, record, events)
+- [ ] Animator-controller-like layers / blend trees / avatar masks
+- [ ] Animancer-style code playback API
+
+## Physics
+- [x] Rapier: Collider (box / sphere / capsule / cylinder), RigidBody (dynamic / kinematic / static), CharacterController
+- [x] Collision / trigger callbacks, raycast / overlapSphere, layers + collision matrix
+- [x] Joints: fixed / hinge / ball / slider / spring / rope, limits, motors, break force + onJointBreak
+- [ ] Mesh / convex colliders, compound edit-collider handles in the view
+- [ ] 2D physics
+- [ ] Choice of physics backend (builtin collision-only, cannon, ...)
+- [x] Mouse events on colliders (onMouseEnter / Over / Exit / Down / Drag / Up / UpAsButton)
+
+## Audio
+- [x] AudioSource / AudioListener, spatial audio, one AudioContext
+- [ ] playOneShot API, mixer groups
+
+## UI
+- [x] DOM overlay UI: Text / Image / Panel / Button, anchors, reference height scaling
+- [ ] Slider / Toggle / InputField / Dropdown / ScrollRect / Mask
+- [ ] Layout groups (horizontal / vertical / grid), content size fitter
+- [ ] EventSystem pointer handlers on UI and 3D objects
+- [ ] Text with rich text / SDF fonts (TextMeshPro-like)
+- [ ] HTML/CSS UI documents (UI Toolkit-like)
+
+## Input
+- [x] Keys / mouse / gamepad / touch / pointer lock, input actions (Project Settings)
+- [ ] Action maps asset + rebinding + PlayerInput component, input debugger
+
+## Gameplay packages
+- [ ] Navigation: navmesh bake + agents + obstacles
+- [ ] Camera rigs (Cinemachine-like follow / orbit / dolly / blends)
+- [ ] Splines (+ scene-view editing)
+- [ ] Tilemap
+- [ ] Spine
+- [ ] Netcode (multiplayer)
+- [ ] ECS
+- [ ] Dependency injection
+- [ ] Job system / workers
+
+## Editor
+- [x] RE-style layout after `002.jpg`: menubar + search, toolbar (history drop-downs, Target, layouts), Hierarchies (tools,
+      lock, refresh interval), two-row Macro Shelf, Runtime view (View / Rendering, perf overlay), Inspector (UniversalPosition,
+      Global / Local / General, component help), Asset Browser (history, Quick Access, filled tiles + status badges)
+- [x] Gizmos move / rotate / scale + snap, editor camera, picking, collider wireframes, light / camera icons
+- [x] Asset inspectors: UserData, material preview, scene, prefab, script, texture, audio
+- [x] Project Settings (physics, layers, matrix, input), Build from the editor
+- [x] Gizmos API for scripts (`onDrawGizmos` / `onDrawGizmosSelected`) + built-in gizmos (joints, light ranges, audio distances, camera frustum)
+- [ ] Profiler window (frame timeline, markers)
+- [ ] Console: click a log to select its object, stack traces
+- [ ] Game view device simulator
+- [ ] AI agent bridge (MCP)
+- [ ] Hosted editor
+
+## Build
+- [x] Web build, Rapier WASM as a file
+- [x] Build stripping by reference + optional engine modules + build report (docs/ai/architecture.md §3a)
+- [ ] Engine class tree-shaking inside @rs/core (pure class wrappers like PiaEngine's engineTreeShake.ts; core is ~105 KB)
+- [ ] Playable-ad single-HTML target, other build targets from packages
+- [ ] Texture / model compression in builds

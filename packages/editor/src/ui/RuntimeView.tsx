@@ -15,7 +15,8 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import { AmbientLight, Camera, CharacterController, Collider, DirectionalLight, Motion, PointLight, SpotLight, type GameObject } from '@rs/core';
 import { BabylonBackend } from '@rs/render-babylon';
 import { UIRenderer } from '../../../runtime/src/UIRenderer';
-import { Application, Assets, AudioEngine, Screen } from '@rs/core';
+import { Application, Assets, AudioEngine, Gizmos, Screen } from '@rs/core';
+import { collectGizmos } from './gizmos';
 import { editor, type RenderMode } from '../editor/Editor';
 import { DT_ASSET } from './Hierarchies';
 import { useEditor } from './hooks';
@@ -356,8 +357,12 @@ export function RuntimeView() {
         const v = new Vector3((keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0), (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0));
         if (v.lengthSquared() > 0) cam.position.addInPlace(Vector3.TransformNormal(v, m).scale(speed * dt * (keys.has('ShiftLeft') ? 3 : 1)));
       }
+      // gizmos: built-in helpers + onDrawGizmos(Selected) of scripts (editor camera only)
+      if (editorView && editor.view.icons) collectGizmos(scene, editor.selectedObjects);
+      else Gizmos._clear();
       backend.sync(scene, {
         camera: editorView ? cam : null,
+        extraLines: Gizmos._lines,
         defaultLight: editor.mode === 'edit',
         playing: editor.mode !== 'edit',
         timeScale: editor.mode === 'pause' ? 0 : editor.mode === 'play' ? Application.timeScale : 1,

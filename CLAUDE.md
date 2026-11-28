@@ -21,6 +21,7 @@ AssetBrowser, Console. Sister engines by the same owner: PiaEngine (Unity-like, 
 | How things work inside (formats, lifecycle, renderer, editor, build) | [docs/ai/architecture.md](docs/ai/architecture.md) |
 | Running / testing | [docs/ai/testing.md](docs/ai/testing.md) |
 | User-facing behaviour (Vietnamese) | [README.md](README.md) |
+| What PiaEngine has that RS Engine lacks (the parity checklist) | [docs/ai/parity.md](docs/ai/parity.md) |
 
 ## Repo map
 ```

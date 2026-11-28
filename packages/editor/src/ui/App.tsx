@@ -458,6 +458,9 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'Dynamic', icon: 'Body', action: addComp('RigidBody'), title: 'Add a Dynamic RigidBody to the selection' },
       { label: 'Kinematic', icon: 'Body', action: addComp('RigidBody', set({ bodyType: 'Kinematic' })), title: 'Add a Kinematic RigidBody to the selection' },
       { label: 'Character', icon: 'Capsule', action: addComp('CharacterController'), title: 'Add a CharacterController to the selection' },
+      { label: 'Hinge', icon: 'Link', action: addComp('Joint', set({ jointType: 'Hinge' })), title: 'Add a hinge Joint (to the world, or set Connected Body) to the selection' },
+      { label: 'Ball', icon: 'Sphere', action: addComp('Joint', set({ jointType: 'Ball' })), title: 'Add a ball Joint to the selection' },
+      { label: 'Spring', icon: 'Magnet', action: addComp('Joint', set({ jointType: 'Spring' })), title: 'Add a spring Joint to the selection' },
       {
         label: 'Crate',
         icon: 'Cube',
@@ -483,7 +486,11 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
   },
   {
     name: 'VFX',
-    items: [{ label: 'Particles', icon: 'Particles', kind: 'ParticleSystem' }],
+    items: [
+      { label: 'Particles', icon: 'Particles', kind: 'ParticleSystem' },
+      { label: 'Line', icon: 'Wire', action: addComp('LineRenderer'), title: 'Add a LineRenderer to the selection' },
+      { label: 'Trail', icon: 'Forward', action: addComp('TrailRenderer'), title: 'Add a TrailRenderer to the selection' },
+    ],
   },
   {
     name: 'Env',

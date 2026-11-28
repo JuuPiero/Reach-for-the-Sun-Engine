@@ -15,6 +15,9 @@ export interface FieldOptions {
   min?: number;
   max?: number;
   step?: number;
+  /** A list of values of `type` (`@field({ type: 'vec3', array: true }) points: Vector3[] = []`); public arrays with a first
+   * element are found without the decorator. */
+  array?: boolean;
   /** `enum`: the choices (stored as the string). */
   options?: readonly string[];
   /** `asset`: accepted file extension(s) without the dot (`glb`, `png`...). */
@@ -84,7 +87,10 @@ export function getFields(ctor: Function): FieldInfo[] {
   for (const p of chain) {
     for (const f of declared.get(p) ?? []) {
       const g = { ...f } as FieldInfo & { _inferType?: boolean };
-      if (g._inferType) g.type = (sample && inferType(sample[f.name])) ?? (f.options ? 'enum' : 'number');
+      if (g._inferType) {
+        const sv = sample?.[f.name];
+        g.type = (Array.isArray(sv) ? (g.array = true) && inferType(sv[0]) : inferType(sv)) || (f.options ? 'enum' : 'number');
+      }
       if (f.options && !g.type) g.type = 'enum';
       delete g._inferType;
       const i = out.findIndex((x) => x.name === f.name);
@@ -101,8 +107,9 @@ export function getFields(ctor: Function): FieldInfo[] {
       const decl = out.find((f) => f.name === name);
       if (decl) ordered.push(decl);
       else if (!seen.has(name) && !name.startsWith('_') && !RESERVED.has(name)) {
-        const t = inferType(sample[name]);
-        if (t) ordered.push({ name, type: t });
+        const sv = sample[name];
+        const t = Array.isArray(sv) ? inferType(sv[0]) : inferType(sv);
+        if (t) ordered.push(Array.isArray(sv) ? { name, type: t, array: true } : { name, type: t });
       }
     }
     for (const f of out) if (!ordered.includes(f)) ordered.push(f);

@@ -34,6 +34,7 @@ export const MODULE_FILES: Record<string, string> = {
   post: 'render-babylon/src/post.ts',
   shadows: 'render-babylon/src/shadows.ts',
   debugLines: 'render-babylon/src/debugLines.ts',
+  lines: 'render-babylon/src/lines.ts',
   ui: 'runtime/src/ui.ts',
 };
 /** Pseudo-module: Rapier (`virtual:rs/physics`). */
@@ -67,10 +68,11 @@ export interface BuildPlan {
 const SHAPES = ['Box', 'Sphere', 'Cylinder', 'Capsule', 'Plane', 'Ground', 'Torus'];
 const UI_TYPES = new Set(['UIText', 'UIImage', 'UIPanel', 'UIButton']);
 const LIGHT_MODULES: Record<string, string> = { DirectionalLight: 'lights/directional', PointLight: 'lights/point', SpotLight: 'lights/spot', AmbientLight: 'lights/ambient' };
-const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController']);
+const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController', 'Joint']);
 /** Engine features named in shipped scripts (word-based, like PiaEngine's stripping). */
 const SCRIPT_FEATURES: [RegExp, string][] = [
-  [/\b(RigidBody|Collider|CharacterController|Physics)\b/, PHYSICS_MODULE],
+  [/\b(RigidBody|Collider|CharacterController|Physics|Joint)\b/, PHYSICS_MODULE],
+  [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
   [/\bParticleSystem\b/, 'particles'],
   [/\bEnvironment\b/, 'environment'],
   [/\b(bloom|fxaa)\b/, 'post'],
@@ -159,6 +161,7 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
     if (UI_TYPES.has(type)) need('ui', at);
     if (LIGHT_MODULES[type]) need(LIGHT_MODULES[type], at);
     if (type === 'ParticleSystem') need('particles', at);
+    if (type === 'LineRenderer' || type === 'TrailRenderer') need('lines', at);
     if (type === 'Environment') {
       need('environment', at);
       if (fields.bloom === true || fields.fxaa === true) need('post', `${at} (bloom / FXAA)`);

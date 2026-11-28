@@ -90,7 +90,16 @@ Types.register(MissingComponent, 'MissingComponent', 'component', { hidden: true
 
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
+/** The field info of one element of an array field. */
+export function elementInfo(f: FieldInfo): FieldInfo {
+  return { ...f, array: false, header: undefined, label: undefined };
+}
+
 export function writeValue(f: FieldInfo, v: unknown): unknown {
+  if (f.array) {
+    const el = elementInfo(f);
+    return Array.isArray(v) ? v.map((x) => writeValue(el, x)) : [];
+  }
   switch (f.type) {
     case 'vec3':
       return v instanceof Vector3 ? [r6(v.x), r6(v.y), r6(v.z)] : [0, 0, 0];
@@ -114,6 +123,13 @@ export function writeValue(f: FieldInfo, v: unknown): unknown {
 
 /** Reads a field value; GameObject references go through `refs` (resolved once every object exists). */
 export function readValue(f: FieldInfo, raw: unknown, current: unknown, refs?: (id: number, set: (g: GameObject | null) => void) => void, set?: (v: unknown) => void): unknown {
+  if (f.array) {
+    const el = elementInfo(f);
+    const cur = Array.isArray(current) ? current : [];
+    const out: unknown[] = [];
+    if (Array.isArray(raw)) raw.forEach((r, i) => (out[i] = readValue(el, r, cur[i], refs, (g) => (out[i] = g))));
+    return out;
+  }
   switch (f.type) {
     case 'vec3': {
       const a = Array.isArray(raw) ? raw : [0, 0, 0];
@@ -155,7 +171,7 @@ export function readFields(obj: object, json: Record<string, unknown> | undefine
   for (const f of getFields(obj.constructor)) {
     if (!(f.name in json)) continue;
     const v = readValue(f, json[f.name], o[f.name], refs, (g) => (o[f.name] = g));
-    if (f.type !== 'gameobject') o[f.name] = v;
+    if (f.type !== 'gameobject' || f.array) o[f.name] = v;
   }
 }
 

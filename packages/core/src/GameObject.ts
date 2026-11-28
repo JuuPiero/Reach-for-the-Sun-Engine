@@ -166,8 +166,33 @@ export abstract class Component {
 
   /** Calls `fn` after `seconds` of play time (not if this object is destroyed first). */
   invoke(fn: () => void, seconds: number): void {
-    void this.wait(seconds).then(fn);
+    const gen = this._invokeGen;
+    void this.wait(seconds).then(() => this._invokeGen === gen && fn());
   }
+
+  /** Calls `fn` after `delay`, then every `interval` seconds of play time, until `cancelInvoke()` or the object is destroyed. */
+  invokeRepeating(fn: () => void, delay: number, interval: number): void {
+    const gen = this._invokeGen;
+    const s = this.gameObject?.scene;
+    if (!s) return;
+    // scheduled on a fixed grid (start + delay + k · interval): no drift from frame granularity
+    let next = s.time + Math.max(0, delay);
+    const step = Math.max(1e-4, interval);
+    const tick = () =>
+      void this.wait(next - s.time).then(() => {
+        if (this._invokeGen !== gen) return;
+        fn();
+        next += step;
+        tick();
+      });
+    tick();
+  }
+
+  /** Cancels this component's pending `invoke` / `invokeRepeating` calls. */
+  cancelInvoke(): void {
+    this._invokeGen++;
+  }
+  /** @internal bumped by cancelInvoke */ _invokeGen = 0;
 
   /** Lifecycle (play mode): awake once when created, start before its first update. */
   awake?(): void;
@@ -184,6 +209,20 @@ export abstract class Component {
   onTriggerExit?(other: GameObject): void;
   /** Edit mode too: called when a field changed in the Inspector. */
   onValidate?(): void;
+  /** Mouse over the object's collider (play mode, through Camera.main; see MouseEvents.ts). */
+  onMouseEnter?(): void;
+  onMouseOver?(): void;
+  onMouseExit?(): void;
+  onMouseDown?(): void;
+  onMouseDrag?(): void;
+  onMouseUp?(): void;
+  /** Released over the same object it was pressed on. */
+  onMouseUpAsButton?(): void;
+  /** A Joint of this object broke (force in newtons). */
+  onJointBreak?(force: number): void;
+  /** Editor only: draw helper lines with `Gizmos` every frame / when the object is selected. */
+  onDrawGizmos?(): void;
+  onDrawGizmosSelected?(): void;
 }
 
 /** Base of gameplay scripts (RE's via.Behavior). Exported Behavior subclasses of project scripts become components. */

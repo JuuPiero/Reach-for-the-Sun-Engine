@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Assets, Color3, Debug, GameObject, Types, Vector3, niceName, userDataExt, type FieldInfo, type UserData } from '@rs/core';
 import { editor } from '../editor/Editor';
 import { DT_ASSET } from './Hierarchies';
+import { Icons } from './icons';
 
 const fmt = (v: number) => {
   if (!Number.isFinite(v)) return String(v);
@@ -176,10 +177,91 @@ export function ObjectInput({ value, onChange }: { value: GameObject | null; onC
 }
 
 /** Draws one reflected field of a component / UserData. */
-export function FieldRow({ target, f, others = [] }: { target: object; f: FieldInfo; others?: readonly object[] }) {
+/** Default value of a new array element. */
+function newElement(f: FieldInfo): unknown {
+  switch (f.type) {
+    case 'number':
+    case 'int':
+      return 0;
+    case 'boolean':
+      return false;
+    case 'vec3':
+      return new Vector3();
+    case 'color':
+      return new Color3(1, 1, 1);
+    case 'enum':
+      return f.options?.[0] ?? '';
+    case 'string':
+    case 'asset':
+      return '';
+    default:
+      return null;
+  }
+}
+
+/** A list field: size, one row per element (element editor + remove), add. One undo step per change. */
+function ArrayField({ target, f, others }: { target: object; f: FieldInfo; others: readonly object[] }) {
+  const [open, setOpen] = useState(true);
+  const arr = ((target as Record<string, unknown>)[f.name] as unknown[] | undefined) ?? [];
+  const el: FieldInfo = { ...f, array: false, header: undefined, label: undefined };
+  const commit = (next: unknown[]) => editor.setField(target, f.name, next, true, others);
+  const copy = () => arr.map((x) => ((x as { clone?: () => unknown } | null)?.clone ? (x as { clone: () => unknown }).clone() : x));
+  return (
+    <>
+      {f.header ? <div className="rs-field-header">{f.header}</div> : null}
+      <div className="rs-field rs-array-head" title={f.tooltip}>
+        <label onClick={() => setOpen(!open)} className="rs-array-label">
+          <span className={`rs-arrow${open ? ' open' : ''}`}>
+            <Icons.Chevron size={9} />
+          </span>
+          {f.label ?? niceName(f.name)}
+        </label>
+        <div className="rs-field-value rs-array-size">
+          <NumberInput
+            value={arr.length}
+            int
+            step={1}
+            min={0}
+            onChange={(n, final) => {
+              if (!final && n === arr.length) return;
+              const next = copy().slice(0, Math.max(0, Math.round(n)));
+              while (next.length < n) next.push(next.length ? ((arr[arr.length - 1] as { clone?: () => unknown } | null)?.clone?.() ?? arr[arr.length - 1]) : newElement(el));
+              commit(next);
+            }}
+          />
+          <button className="rs-mini" title="Add an element" onClick={() => commit([...copy(), arr.length ? ((arr[arr.length - 1] as { clone?: () => unknown } | null)?.clone?.() ?? arr[arr.length - 1]) : newElement(el)])}>
+            <Icons.Plus size={10} />
+          </button>
+        </div>
+      </div>
+      {open
+        ? arr.map((x, i) => (
+            <div key={i} className="rs-array-row">
+              <FieldRow
+                target={target}
+                f={{ ...el, label: `[${i}]` }}
+                value={x}
+                onSet={(val) => {
+                  const next = copy();
+                  next[i] = val;
+                  commit(next);
+                }}
+              />
+              <button className="rs-mini rs-array-del" title="Remove" onClick={() => commit(copy().filter((_, k) => k !== i))}>
+                <Icons.Trash size={10} />
+              </button>
+            </div>
+          ))
+        : null}
+    </>
+  );
+}
+
+export function FieldRow({ target, f, others = [], value, onSet }: { target: object; f: FieldInfo; others?: readonly object[]; value?: unknown; onSet?: (v: unknown) => void }) {
+  if (f.array && !onSet) return <ArrayField target={target} f={f} others={others} />;
   const o = target as Record<string, unknown>;
-  const v = o[f.name];
-  const set = (val: unknown, _final = true) => editor.setField(target, f.name, val, true, others);
+  const v = onSet ? value : o[f.name];
+  const set = (val: unknown, _final = true) => (onSet ? onSet(val) : editor.setField(target, f.name, val, true, others));
   let control: React.ReactNode;
   switch (f.type) {
     case 'number':

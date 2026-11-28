@@ -177,6 +177,28 @@ parameters / states (renames follow into transitions / initial) / transitions / 
 - **dontDestroyOnLoad**: root objects flagged `_dontDestroy`; hosts call `old._takePersistent()` (removed without onDestroy) before
   `old.end()`, then `SceneManager._carry(keep, next)` after `next.begin()` (already awoken / started components are not restarted).
 
+## 9a. Milestone 6: joints, mouse messages, gizmos, lines, arrays
+- **Joint** (core components/physics.ts) → RapierPhysics `syncJoints` after the bodies: impulse joints with parent 1 = the base
+  (connected body or one fixed `ground` body per world) and parent 2 = the joint's own body, so limits / motors measure this
+  object's motion; anchors / axes converted into each body's unscaled frame (`revoluteWithAxes`, prismatic axis in the base frame,
+  fixed frames keep the current relative rotation). Signature = fields + body handles. **Spring** is not a Rapier joint (its spring
+  joint did not move bodies here): `applySprings` adds Hooke + damping forces at both anchors before every step. Joint force for
+  breaking = m · (a − g) of the jointed body (Rapier exposes no joint impulses), springs report |F|; break → remove, `_broken`,
+  `enabled = false`, `onJointBreak(force)`. Removing a body forgets its joint records (Rapier drops the joints itself).
+- **Mouse messages** (core MouseEvents.ts, installed as `Scene._mouseHook` to avoid an import cycle with Camera): after physics,
+  a ray from Camera.main through Input.mouseX/Y (`Input.mouseInside`) picks the collider object or its nearest ancestor with a
+  handler; hover / pressed state per scene. `Input._simulateMouse(button, down)` for tests.
+- **Gizmos** (core Gizmos.ts): a frame list cleared + filled by the editor (`editor/src/ui/gizmos.ts collectGizmos`: built-in
+  helpers + `onDrawGizmos` / `onDrawGizmosSelected`), drawn through `SyncOptions.extraLines` with the debug lines.
+- **Custom component renderers**: `RenderModules.custom[typeName] = { sync(c, state, ctx), dispose(state) }` — the backend calls
+  them for every component of that type (`syncCustom`); LineRenderer / TrailRenderer (render-babylon lines.ts) build camera-facing
+  ribbons (vertex colours with alpha). TrailRenderer points are component play state (`_points`, lateUpdate).
+- **Array fields** (reflection `array`, serialization `elementInfo`): written as JSON arrays of element encodings, read into a new
+  array (GameObject references per element through `refs`); `editor.setField` copies arrays element-wise for multi-selection;
+  fields.tsx `ArrayField` (size, +, per-element FieldRow with `value` / `onSet`, remove).
+- `Component.invokeRepeating` schedules on a grid (`next += interval`), `cancelInvoke` bumps `_invokeGen`; scene timers compare
+  with a 1e-9 tolerance (float sums of frame times).
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`
