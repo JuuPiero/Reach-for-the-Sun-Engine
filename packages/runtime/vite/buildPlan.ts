@@ -66,7 +66,7 @@ export interface BuildPlan {
 }
 
 const SHAPES = ['Box', 'Sphere', 'Cylinder', 'Capsule', 'Plane', 'Ground', 'Torus'];
-const UI_TYPES = new Set(['UIText', 'UIImage', 'UIPanel', 'UIButton']);
+const UI_TYPES = new Set(['UIText', 'UIImage', 'UIPanel', 'UIButton', 'UISlider', 'UIToggle', 'UIInputField', 'UIDropdown', 'UIScrollView', 'UILayoutGroup']);
 const LIGHT_MODULES: Record<string, string> = { DirectionalLight: 'lights/directional', PointLight: 'lights/point', SpotLight: 'lights/spot', AmbientLight: 'lights/ambient' };
 const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController', 'Joint']);
 /** Engine features named in shipped scripts (word-based, like PiaEngine's stripping). */
@@ -78,7 +78,7 @@ const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(bloom|fxaa)\b/, 'post'],
   [/\bshadows\b/, 'shadows'],
   [/\bDebug\.draw\w*/, 'debugLines'],
-  [/\bUI(Text|Image|Panel|Button)\b/, 'ui'],
+  [/\bUI(Text|Image|Panel|Button|Slider|Toggle|InputField|Dropdown|ScrollView|LayoutGroup)\b/, 'ui'],
   [/\.(glb|gltf)\b|['"]Model['"]/, 'models'],
   [/\bDirectionalLight\b/, 'lights/directional'],
   [/\bPointLight\b/, 'lights/point'],

@@ -29,6 +29,8 @@ import {
   AudioListener,
   AudioSource,
   UIComponent,
+  UIPanel,
+  UILayoutGroup,
   SaveData,
   SceneManager,
   loadScene,
@@ -69,7 +71,7 @@ import { initPhysics } from 'virtual:rs/physics';
 export type EditorEvent = 'scene' | 'selection' | 'inspector' | 'mode' | 'files' | 'dirty' | 'log' | 'gizmo';
 export type PlayMode = 'edit' | 'play' | 'pause';
 export type GizmoMode = 'move' | 'rotate' | 'scale';
-export type CreateKind = 'Empty' | MeshShape | 'DirectionalLight' | 'PointLight' | 'SpotLight' | 'AmbientLight' | 'Camera' | 'UIText' | 'UIButton' | 'UIImage' | 'UIPanel' | 'AudioSource' | 'ParticleSystem' | 'Environment';
+export type CreateKind = 'Empty' | MeshShape | 'DirectionalLight' | 'PointLight' | 'SpotLight' | 'AmbientLight' | 'Camera' | 'UIText' | 'UIButton' | 'UIImage' | 'UIPanel' | 'UISlider' | 'UIToggle' | 'UIInputField' | 'UIDropdown' | 'UIScrollView' | 'AudioSource' | 'ParticleSystem' | 'Environment';
 
 interface UndoEntry {
   label: string;
@@ -569,16 +571,30 @@ export class Editor {
       go.addComponent(Camera).main = !this.scene.findComponents(Camera).length;
       if (!this.scene.findComponents(AudioListener).length) go.addComponent(AudioListener);
     } else if (kind === 'AudioSource' || kind === 'ParticleSystem' || kind === 'Environment') go.addComponent(kind);
-    else if (kind === 'UIText' || kind === 'UIButton' || kind === 'UIImage' || kind === 'UIPanel') {
-      const c = go.addComponent(kind);
-      if (kind === 'UIPanel') (c as UIComponent).width = (c as UIComponent).height = 300;
+    else if (kind.startsWith('UI')) {
+      const c = go.addComponent(kind) as UIComponent;
+      const size: Record<string, [number, number]> = { UIPanel: [300, 300], UISlider: [240, 30], UIToggle: [200, 32], UIInputField: [260, 40], UIDropdown: [220, 40], UIScrollView: [320, 240] };
+      if (size[kind]) [c.width, c.height] = size[kind];
+      if (kind === 'UIScrollView') {
+        // a content object that grows with its children (vertical layout, fit to content)
+        const content = new GameObject('Content');
+        const p = content.addComponent(UIPanel);
+        p.anchor = 'Top';
+        p.width = 300;
+        p.height = 10;
+        p.backgroundOpacity = 0;
+        const g = content.addComponent(UILayoutGroup);
+        g.controlChildWidth = true;
+        g.fitContent = true;
+        content.transform.setParent(go.transform);
+      }
       // UI objects go under the selected UI object (nested layout)
       const sel = this.selectedObjects[0];
       if (!where && sel?.components.some((x) => x instanceof UIComponent)) where = sel;
     }
     else if (kind !== 'Empty') {
       const m = go.addComponent(Mesh);
-      m.shape = kind;
+      m.shape = kind as MeshShape;
       if (kind === 'Ground') go.transform.localScale.set(10, 1, 10);
     }
     go.name = this.uniqueName(go.name, where instanceof GameObject ? where.children : (where ?? this.targetFolder()).gameObjects);

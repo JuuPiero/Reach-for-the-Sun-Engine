@@ -112,6 +112,17 @@ export class Player extends Behavior {
   chuột để zoom, sự kiện (Event). Khi xem trước, scene hiện tư thế của clip; tắt xem trước / Play / Save trả scene về như cũ (thay
   đổi khi xem trước không vào scene). Sửa clip có Undo / Redo (Ctrl+Z) như sửa scene, file ghi sau 300 ms.
 
+## UI: control và layout
+
+- Control (Macro Shelf ▸ UI, Add Component ▸ UI): **UISlider** (value, min / max, Whole Numbers, màu track / fill / handle),
+  **UIToggle** (isOn, nhãn, Group = các toggle cùng tên nhóm dưới cùng cha thành nút radio), **UIInputField** (text, placeholder,
+  Max Length, Password), **UIDropdown** (danh sách Options, value = chỉ số), **UIScrollView** (vùng cắt + cuộn con: lăn chuột, kéo
+  thanh cuộn, `scrollTo(0..1)`; tạo kèm object Content tự cao theo nội dung). Mỗi control có Target + Method (gọi
+  `method(giáTrị)` như nút bấm) và API script: `onValueChanged(fn)`, `setValue(v)` / `setOn(b)`, InputField `onEndEdit(fn)`.
+  Khi chơi, gõ trong InputField không điều khiển game.
+- **UILayoutGroup**: xếp các con UI theo chiều dọc / ngang / lưới (Spacing, Padding, Child Alignment, Control Child Width /
+  Height kéo giãn con, Cell Width / Height cho lưới), **Fit Content** = tự đổi cỡ theo nội dung (dùng cho Content của Scroll View).
+
 ## Line / Trail Renderer
 
 - **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng

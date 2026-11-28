@@ -515,6 +515,12 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'Button', icon: 'Button', kind: 'UIButton' },
       { label: 'Image', icon: 'Image', kind: 'UIImage' },
       { label: 'Panel', icon: 'Panel', kind: 'UIPanel' },
+      { label: 'Slider', icon: 'Scale', kind: 'UISlider' },
+      { label: 'Toggle', icon: 'Collider', kind: 'UIToggle' },
+      { label: 'Input', icon: 'Text', kind: 'UIInputField' },
+      { label: 'Dropdown', icon: 'List', kind: 'UIDropdown' },
+      { label: 'Scroll', icon: 'Layout', kind: 'UIScrollView' },
+      { label: 'Layout', icon: 'Tiles', action: addComp('UILayoutGroup'), title: 'Add a Layout Group to the selected UI object' },
     ],
   },
   {

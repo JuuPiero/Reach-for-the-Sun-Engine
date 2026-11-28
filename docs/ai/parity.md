@@ -67,8 +67,8 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 
 ## UI
 - [x] DOM overlay UI: Text / Image / Panel / Button, anchors, reference height scaling
-- [ ] Slider / Toggle / InputField / Dropdown / ScrollRect / Mask
-- [ ] Layout groups (horizontal / vertical / grid), content size fitter
+- [x] Slider / Toggle (radio groups) / InputField / Dropdown / ScrollView (clipping = the scroll view; no separate Mask component)
+- [x] Layout groups (vertical / horizontal / grid), fit content (content size fitter)
 - [ ] EventSystem pointer handlers on UI and 3D objects
 - [ ] Text with rich text / SDF fonts (TextMeshPro-like)
 - [ ] HTML/CSS UI documents (UI Toolkit-like)

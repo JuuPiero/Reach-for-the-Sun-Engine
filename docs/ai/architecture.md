@@ -217,6 +217,16 @@ parameters / states (renames follow into transitions / initial) / transitions / 
   rebuilt); sampling effect on time / clip changes and after each edit; record mode listens to 'inspector' events and keys every
   tracked property (all objects below the target × `animatableProperties`) whose value differs from what the last sample applied.
 
+## 9c. UI controls and layout (milestone 8)
+- core components/ui.ts: `UISlider` / `UIToggle` / `UIInputField` / `UIDropdown` extend an internal `UIValueControl<T>` (script
+  handlers + `invokePersistent(owner, target, method, value)`); `UIScrollView` (`_scroll`, `scrollTo` request); `UILayoutGroup`
+  (a plain Component, not a UIComponent: it never gives the rectangle). Toggle groups = same `group` among siblings.
+- runtime UIRenderer: controls are real DOM elements created per kind (`syncControl`: range input, toggle box, text input, select),
+  styled by one injected `<style id="rs-ui-style">` (selectors prefixed `.rs-ui-root input.` to beat the editor's input styles);
+  pointer events only when interactive (play). Layout groups compute their children's rectangles when the parent is laid out
+  (`laidOut` map; `allGameObjects` is parents-first) and may resize the parent (`fitContent`). Scroll views are `overflow: auto`
+  elements (absolutely positioned children give the scroll extent); wheel events stop there.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`
