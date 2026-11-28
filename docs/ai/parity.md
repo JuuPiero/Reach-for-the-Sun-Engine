@@ -4,6 +4,11 @@ The owner wants RS Engine to have every feature of PiaEngine (F:\Workspace\ts\Pi
 table, docs/ai/architecture.md and docs/ai/api are the reference), under RE-style names (`rs.*`) and the RE-like editor look.
 Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep this file current when a milestone lands.
 
+Status 2026-11-28 (after milestones 6–19): 44 done, 10 partial, 27 missing. Biggest remaining gaps, in a suggested order: 2D physics +
+tilemap, animator-controller layers / blend trees, curve editor for clips, custom shaders / material post effects, rich text (SDF)
+UI + EventSystem handlers, action-map assets, engine class tree-shaking inside @rs/core, editor scripting API, then the large
+packages (netcode, ECS, Spine, visual scripting).
+
 ## Core / scripting
 - [x] GameObject / Component / Transform, Folders, update / draw flags, tags, layers (16)
 - [x] Behavior lifecycle: awake / start / update / lateUpdate / fixedUpdate / onDestroy, exceptions to the Console
