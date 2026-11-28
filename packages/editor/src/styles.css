@@ -660,3 +660,5 @@ input:focus, select:focus, textarea:focus { border-color: #1c97ea; box-shadow: n
 .rs-log.linked { cursor: pointer; }
 .rs-log-msg { white-space: pre-wrap; flex: 1; }
 .rs-log-count { margin-left: auto; padding: 0 6px; border-radius: 8px; background: #3a3a3e; color: #ddd; font-size: 10px; }
+.rs-comp-buttons { display: flex; gap: 6px; padding: 4px 10px 6px; justify-content: flex-end; }
+.rs-comp-buttons .rs-btn { min-width: 80px; }

@@ -234,6 +234,18 @@ Timers / Tweens, LateUpdate) and with `deep` adds per component type times under
 phase)` via the step's `call` helper); `beginSample` / `endSample` nest under the open sample (a stack); `setCounter`. Frames go
 into a ring (`capacity`). Editor ProfilerWindow sets `enabled` while open and recording.
 
+## 9e. Navigation (milestone 10, packages/navigation = @rs/navigation)
+- `navmeshCore.ts` = the engine-free grid heightfield navmesh of PiaEngine com.pia.ai-navigation (bake: rasterized columns, links by
+  step height, erosion, islands; A*, string pulling, walk / raycast, closest edge; base64 JSON). Keep it in sync with PiaEngine by hand.
+- `index.ts`: NavMesh static API over registered instances (one per enabled surface with data), `collectBakeInput` (colliders found
+  by duck typing — never name physics classes here: name-based build stripping — or Mesh primitives), NavMeshSurface (baked data =
+  hidden string field `bakedData`, decoded lazily by `ensure()`; registers in awake / update; `onDrawGizmos` draws cell boundary
+  edges), NavMeshModifier, NavMeshObstacle (carving increments `data.blocked` + `version`; agents re-plan on version change),
+  NavMeshAgent (corner following, braking v² = 2ad, separation, acceleration limit, surface raycast to stay on the mesh).
+- Wiring: alias `@rs/navigation` (rsProjectPlugin, tsconfig, tests use every packages/* automatically), the editor imports it in
+  main.tsx, builds through the plan's `navigation` module (component types `NavMesh*`, scripts naming them or importing the package).
+- Generic Inspector buttons: `TypeOptions.buttons: [{ label, method }]` (one undo step, edit mode only).
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

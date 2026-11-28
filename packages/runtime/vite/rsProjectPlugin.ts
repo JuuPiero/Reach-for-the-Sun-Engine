@@ -81,6 +81,7 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
             '@rs/render-babylon': pkg('render-babylon'),
             '@rs/physics': pkg('physics'),
             '@rs/runtime': pkg('runtime'),
+            '@rs/navigation': pkg('navigation'),
             '@rs/editor': pkg('editor', 'api.ts'),
           },
           dedupe: ['@babylonjs/core', '@babylonjs/loaders', 'react', 'react-dom'],

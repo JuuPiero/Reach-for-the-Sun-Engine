@@ -493,6 +493,26 @@ function ComponentView({ c, others }: { c: Component; others: Component[] }) {
       ) : (
         editor.fieldsOf(c).filter((f) => !f.hidden && (!f.visibleIf || f.visibleIf(c))).map((f) => <FieldRow key={f.name} target={c} f={f} others={others} />)
       )}
+      {info?.options.buttons?.length ? (
+        <div className="rs-comp-buttons">
+          {info.options.buttons.map((b) => (
+            <button
+              key={b.method}
+              className="rs-btn small"
+              title={b.tooltip}
+              disabled={editor.mode !== 'edit'}
+              onClick={() => {
+                editor.recordUndo(b.label);
+                const f = (c as unknown as Record<string, unknown>)[b.method];
+                if (typeof f === 'function') (f as () => void).call(c);
+                editor.changed();
+              }}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </Section>
   );
 }

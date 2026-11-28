@@ -133,6 +133,22 @@ export class Player extends Behavior {
 - **Console**: Collapse (gộp dòng trùng kèm số lần), ô tìm kiếm, lỗi nhiều dòng (stack) chỉ hiện dòng đầu — bấm mũi tên để mở,
   bấm dòng nhắc tới object để chọn nó.
 
+## Navigation (navmesh)
+
+Gói `@rs/navigation` (script: `import { NavMesh, NavMeshAgent } from '@rs/navigation'`; bản build chỉ kèm khi scene dùng
+component navigation hoặc script import gói):
+
+- **NavMeshSurface** (Macro Shelf ▸ Nav ▸ Surface): nút **Bake** trong Inspector nướng navmesh từ collider (mặc định) hoặc Mesh
+  primitive của cả scene (hoặc chỉ con của object): Agent Radius / Height, Max Slope, Step Height, Voxel Size, Min Region Area;
+  dữ liệu lưu trong scene, Undo được; viền navmesh vẽ màu xanh lơ trong Runtime view. `buildNavMesh()` để nướng lúc chạy.
+- **NavMeshAgent**: `setDestination(p)` tìm đường (A* + kéo thẳng góc), tăng tốc / quay / phanh (Speed, Angular Speed,
+  Acceleration, Stopping Distance, Auto Braking), giữ khoảng cách với agent khác, tự tìm đường lại khi navmesh đổi; `arrived`,
+  `remainingDistance`, `path`, `warp(p)`, `resetPath()`, `isStopped`.
+- **NavMeshObstacle** (Carve): khoét hộp của nó khỏi navmesh khi Play (agent tìm đường vòng / báo PathPartial).
+  **NavMeshModifier**: bỏ object khỏi bake hoặc đổi vùng (Not Walkable…).
+- `NavMesh.calculatePath(a, b, NavMesh.allAreas, path)`, `NavMesh.samplePosition(p, maxDist)`, `NavMesh.raycast(a, b)`,
+  `NavMesh.findClosestEdge(p)`.
+
 ## Line / Trail Renderer
 
 - **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng

@@ -36,6 +36,7 @@ export const MODULE_FILES: Record<string, string> = {
   debugLines: 'render-babylon/src/debugLines.ts',
   lines: 'render-babylon/src/lines.ts',
   ui: 'runtime/src/ui.ts',
+  navigation: 'navigation/src/index.ts',
 };
 /** Pseudo-module: Rapier (`virtual:rs/physics`). */
 export const PHYSICS_MODULE = 'physics';
@@ -73,6 +74,7 @@ const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController', '
 const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(RigidBody|Collider|CharacterController|Physics|Joint)\b/, PHYSICS_MODULE],
   [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
+  [/@rs\/navigation|\bNavMesh(Surface|Agent|Obstacle|Modifier)?\b/, 'navigation'],
   [/\bParticleSystem\b/, 'particles'],
   [/\bEnvironment\b/, 'environment'],
   [/\b(bloom|fxaa)\b/, 'post'],
@@ -162,6 +164,7 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
     if (LIGHT_MODULES[type]) need(LIGHT_MODULES[type], at);
     if (type === 'ParticleSystem') need('particles', at);
     if (type === 'LineRenderer' || type === 'TrailRenderer') need('lines', at);
+    if (type.startsWith('NavMesh')) need('navigation', at);
     if (type === 'Environment') {
       need('environment', at);
       if (fields.bloom === true || fields.fxaa === true) need('post', `${at} (bloom / FXAA)`);

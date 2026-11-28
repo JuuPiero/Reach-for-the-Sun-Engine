@@ -129,6 +129,8 @@ export interface TypeOptions {
   single?: boolean;
   /** UserData types: file extension of their assets (default `.user.json`; Material = `.mat.json`). */
   fileExt?: string;
+  /** Buttons at the end of the component in the Inspector (edit mode, one undo step each): `method()` is called on the component. */
+  buttons?: { label: string; method: string; tooltip?: string }[];
 }
 
 /** File extension of a UserData type's assets. */

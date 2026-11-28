@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Component } from '@rs/core';
+import { Types, type Component } from '@rs/core';
 import { editor, type CreateKind, type RenderMode } from '../editor/Editor';
 import { AssetBrowser } from './AssetBrowser';
 import { Console } from './Console';
@@ -498,6 +498,15 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'FSM', icon: 'Fsm', action: () => void editor.createFsm(), title: 'New Motion FSM asset' },
       { label: 'Animation', icon: 'Play', action: addComp('Animation'), title: 'Add an Animation (property clips) to the selection' },
       { label: 'Anim Win', icon: 'Layout', action: () => window.dispatchEvent(new Event('rs:animation-window')), title: 'Animation window (Ctrl+6)' },
+    ],
+  },
+  {
+    name: 'Nav',
+    items: [
+      { label: 'Surface', icon: 'Grid', title: 'A NavMesh Surface object (press Bake in the Inspector)', action: () => { const g = editor.create('Empty'); g.name = 'NavMesh'; editor.addToSelection('NavMeshSurface'); } },
+      { label: 'Agent', icon: 'Body', action: addComp('NavMeshAgent'), title: 'Add a NavMesh Agent to the selection' },
+      { label: 'Obstacle', icon: 'Cube', action: addComp('NavMeshObstacle'), title: 'Add a NavMesh Obstacle (carves the navmesh) to the selection' },
+      { label: 'Bake All', icon: 'Refresh', title: 'Bake every NavMesh Surface of the scene', action: () => { const all = editor.scene.allGameObjects().flatMap((g) => g.components.filter((c) => Types.nameOf(c.constructor) === 'NavMeshSurface')); if (!all.length) return; editor.recordUndo('Bake NavMesh'); for (const c of all) (c as unknown as { bake: () => number }).bake(); editor.changed(); } },
     ],
   },
   {

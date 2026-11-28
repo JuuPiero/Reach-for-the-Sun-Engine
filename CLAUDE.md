@@ -40,6 +40,8 @@ packages/core            @rs/core — math (Babylon's Vector3 / Quaternion / Col
 packages/render-babylon  BabylonBackend: mirrors a Scene into Babylon every frame (sync → render), picking, model loading, Motion → AnimationGroups;
                          materials.ts (Material → StandardMaterial), environment.ts (sky dome, fog, image processing, bloom / FXAA),
                          particles.ts (ParticleSystem → Babylon particles), debugLines.ts (Debug.drawLine)
+packages/navigation      @rs/navigation — navmeshCore.ts (shared core with PiaEngine) + NavMesh API, NavMeshSurface / Agent / Obstacle /
+                         Modifier (optional build module `navigation`)
 packages/physics         @rs/physics — RapierPhysics (PhysicsProvider: bodies / colliders from components, character controller,
                          queries, collision / trigger callbacks), initPhysics()
 packages/runtime         src/ = game player (Player, main.ts) + UIRenderer.ts (DOM UI overlay, also used by the editor); vite/ = rsProjectPlugin (virtual:rs/scripts, virtual:rs/project,

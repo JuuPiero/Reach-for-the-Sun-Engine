@@ -10,7 +10,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [~] onEnable / onDisable callbacks (enabled flag exists, no callbacks)
 - [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges
 - [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
-- [ ] Odin-style inspector attributes (`@button`, `@showIf`, groups), custom property drawers, custom inspectors
+- [~] Inspector buttons for component methods (`TypeOptions.buttons`); no `@showIf` groups / custom drawers / custom inspectors yet
 - [x] UserData (≈ ScriptableObject) with create menu, shared instance per file
 - [~] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke` (no coroutines / generators, no Awaitable with cancellation)
 - [x] Tween (numbers / Vector3 / Color3 fields)
@@ -78,7 +78,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [ ] Action maps asset + rebinding + PlayerInput component, input debugger
 
 ## Gameplay packages
-- [ ] Navigation: navmesh bake + agents + obstacles
+- [x] Navigation: navmesh bake (colliders / meshes) + agents + carving obstacles + modifiers + NavMesh queries (package @rs/navigation)
 - [ ] Camera rigs (Cinemachine-like follow / orbit / dolly / blends)
 - [ ] Splines (+ scene-view editing)
 - [ ] Tilemap
