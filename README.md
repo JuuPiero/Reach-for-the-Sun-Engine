@@ -155,7 +155,8 @@ Gói `@rs/gameplay` (bản build chỉ kèm khi dùng):
 
 - **Spline** (Macro Shelf ▸ Common ▸ Spline): đường cong qua danh sách Points (cục bộ), Catmull-Rom hoặc Linear, Closed; vẽ màu
   vàng trong Runtime view (điểm điều khiển khi chọn). Script: `evaluate(t)`, `tangent(t)`, `length`, `evaluateDistance(d)`,
-  `tAtDistance(d)`, `nearestT(p)`. **SplineFollower**: chạy object dọc spline (Speed, Loop / PingPong / Once, quay theo hướng đi).
+  `tAtDistance(d)`, `nearestT(p)`. **Sửa điểm trong Runtime view**: chọn object có Spline → mỗi điểm có một chấm vàng, bấm chấm để gắn
+  gizmo Move vào điểm đó, kéo để dời (Undo được); chọn object khác thì các chấm biến mất. **SplineFollower**: chạy object dọc spline (Speed, Loop / PingPong / Once, quay theo hướng đi).
 - **Camera rig** kiểu Cinemachine: **VirtualCamera** (Priority, Follow / Look At, Body = Fixed / Follow (offset, theo hướng mục
   tiêu, damping) / Orbit (distance, yaw / pitch, chuột phải hoặc cần phải để xoay) / Dolly (chạy trên một Spline, điểm gần mục tiêu
   nhất), Aim = LookAt, FOV) và **CameraBrain** trên camera thật: dùng virtual camera ưu tiên cao nhất, chuyển mượt (Blend Time),

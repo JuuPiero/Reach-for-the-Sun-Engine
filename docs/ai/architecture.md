@@ -254,6 +254,9 @@ into a ring (`capacity`). Editor ProfilerWindow sets `enabled` while open and re
 - Generic Inspector buttons: `TypeOptions.buttons: [{ label, method }]` (one undo step, edit mode only).
 
 ## 9f. Splines and camera rigs (milestone 11, packages/gameplay = @rs/gameplay)
+Scene-view point editing (RuntimeView): handles (editor-layer spheres, metadata { splinePoint, splineId }) for the single selected
+Spline in edit mode, picked before objects on click; the picked point moves a proxy TransformNode that owns the position gizmo, the
+drag writes `inverse(worldMatrix) × proxy` into `points[i]` (undo label "Move Spline Point"); `window.__rsSplineEdit` for tests.
 Same wiring as navigation (alias, editor import, build module `gameplay` for types Spline / SplineFollower / VirtualCamera /
 CameraBrain or scripts naming them). Spline: Babylon `Vector3.CatmullRom` per segment (ends clamp the neighbours, so end segments
 are not uniform), arc-length table cached by a signature of points + world matrix. VirtualCamera keeps a static list; CameraBrain

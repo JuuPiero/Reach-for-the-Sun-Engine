@@ -83,6 +83,8 @@ scripts/e2e/             headless Chrome driver (driver.mjs) + editor / game che
   editor source reloads the page. Project scripts reload live (`virtual:rs/scripts` self-accepts → `rs:scripts-reloaded` → the
   editor rebuilds the scene from JSON so components are instances of the new classes).
 - SwiftShader (headless Chrome) clips long lines crossing the camera plane wrongly: the editor grid is made of short segments.
+- Runtime view clicks in e2e: use the driver's real mouse (`clickxy`, or `dragjs` returning `[x, y, x, y]` for a computed point);
+  PointerEvents dispatched from page JS did not select in the view.
 - HTML5 drag & drop (Hierarchies rows, AssetBrowser tiles) needs the driver's `dndjs` step (CDP drag events), not `drag`.
 - Physics (`@rs/physics`, Rapier compat = WASM inlined in JS): games import `virtual:rs/physics` (real only when the project names a
   physics class / API — `projectUsesPhysics`), the editor always loads it; `await initPhysics()` before play. Bodies follow the

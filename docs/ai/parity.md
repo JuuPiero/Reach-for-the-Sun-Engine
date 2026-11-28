@@ -80,7 +80,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 ## Gameplay packages
 - [x] Navigation: navmesh bake (colliders / meshes) + agents + carving obstacles + modifiers + NavMesh queries (package @rs/navigation)
 - [x] Camera rigs: VirtualCamera (Fixed / Follow / Orbit / Dolly + LookAt) + CameraBrain (priority, blends, shake)
-- [~] Splines (Catmull-Rom / linear, closed, arc length, nearest point) + SplineFollower; points edited in the Inspector (no scene-view point handles yet)
+- [x] Splines (Catmull-Rom / linear, closed, arc length, nearest point) + SplineFollower + scene-view point handles (move gizmo, undo)
 - [ ] Tilemap
 - [ ] Spine
 - [ ] Netcode (multiplayer)

@@ -15,7 +15,7 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import { AmbientLight, Camera, CharacterController, Collider, DirectionalLight, Motion, PointLight, SpotLight, type GameObject } from '@rs/core';
 import { BabylonBackend } from '@rs/render-babylon';
 import { UIRenderer } from '../../../runtime/src/UIRenderer';
-import { Application, Assets, AudioEngine, Gizmos, Profiler, Screen } from '@rs/core';
+import { Application, Assets, AudioEngine, Gizmos, Profiler, Screen, Types } from '@rs/core';
 import { collectGizmos } from './gizmos';
 import { editor, type RenderMode } from '../editor/Editor';
 import { DT_ASSET } from './Hierarchies';
@@ -155,13 +155,40 @@ export function RuntimeView() {
     gizmos.scaleGizmoEnabled = true;
     let dragging = false;
     let attached: GameObject | null = null;
+    // ---- spline point editing: handles at the points of a selected Spline; a picked handle takes the move gizmo
+    const splineProxy = new TransformNode('__splinePoint', bscene);
+    const handleMat = new StandardMaterial('__splineHandle', bscene);
+    handleMat.emissiveColor = new Color3(1, 0.85, 0.2);
+    handleMat.disableLighting = true;
+    const handleSelMat = new StandardMaterial('__splineHandleSel', bscene);
+    handleSelMat.emissiveColor = new Color3(0.25, 0.7, 1);
+    handleSelMat.disableLighting = true;
+    const handles: BMesh[] = [];
+    let splineEdit: { id: number; index: number } | null = null;
+    const splineOf = (go: GameObject | null) => go?.components.find((c) => Types.nameOf(c.constructor) === 'Spline') as { points: Vector3[] } | undefined;
+    (window as unknown as { __rsSplineEdit: unknown }).__rsSplineEdit = {
+      get: () => splineEdit,
+      select: (id: number, index: number) => (splineEdit = { id, index }),
+      handles: () => handles.filter((h) => h.isEnabled()).length,
+      proxy: splineProxy,
+    };
     const hookGizmo = (g: { onDragStartObservable: { add(f: () => void): unknown }; onDragObservable: { add(f: () => void): unknown }; onDragEndObservable: { add(f: () => void): unknown } } | null) => {
       if (!g) return;
       g.onDragStartObservable.add(() => {
         dragging = true;
-        editor.recordUndo('Transform');
+        editor.recordUndo(splineEdit && gizmos.gizmos.positionGizmo?.attachedNode === splineProxy ? 'Move Spline Point' : 'Transform');
       });
       g.onDragObservable.add(() => {
+        // a spline point follows the proxy (point = inverse(world matrix) × proxy position)
+        if (splineEdit && gizmos.gizmos.positionGizmo?.attachedNode === splineProxy) {
+          const sgo = editor.scene.findById(splineEdit.id);
+          const sp = splineOf(sgo);
+          if (sgo && sp && sp.points[splineEdit.index]) {
+            Vector3.TransformCoordinatesToRef(splineProxy.position, sgo.transform.worldMatrix.clone().invert(), sp.points[splineEdit.index]);
+            editor.changed();
+          }
+          return;
+        }
         const go = attached;
         const node = go ? backend.nodeOf(go) : null;
         if (!go || !node) return;
@@ -226,6 +253,16 @@ export function RuntimeView() {
       if (e.button === 0) orbit = false;
       if (e.button === 0 && down && !dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4 && usingEditorCam()) {
         const r = canvas.getBoundingClientRect();
+        const sx = backend.engine.getRenderWidth() / (canvas.clientWidth || 1);
+        const hh = bscene.pick((e.clientX - r.left) * sx, (e.clientY - r.top) * sx, (m) => handles.includes(m as BMesh) && m.isEnabled(), false, cam);
+        const hp = (hh?.pickedMesh?.metadata as { splinePoint?: number; splineId?: number } | undefined) ?? null;
+        if (hp && hp.splinePoint !== undefined && hp.splineId !== undefined) {
+          splineEdit = { id: hp.splineId, index: hp.splinePoint };
+          down = null;
+          saveCam();
+          return;
+        }
+        splineEdit = null;
         const go = backend.pick(e.clientX - r.left, e.clientY - r.top, (g) => !editor.isLocked(g)) ?? pickMarker(e.clientX - r.left, e.clientY - r.top);
         editor.select(go ? [go.id] : [], e.ctrlKey || e.shiftKey);
       }
@@ -468,12 +505,41 @@ export function RuntimeView() {
         }
       // gizmo + outlines on the selection
       const sel = editor.selectedObjects;
-      const target = editorView ? (sel[0] ?? null) : null;
-      if (target !== attached) {
+      // spline handles of the selected spline (one per point), the edited point owns the move gizmo
+      const sgo = editorView && sel.length === 1 && editor.mode === 'edit' ? sel[0] : null;
+      const sp = splineOf(sgo);
+      if (!sp || (splineEdit && splineEdit.id !== sgo?.id)) splineEdit = null;
+      if (splineEdit && sp && splineEdit.index >= sp.points.length) splineEdit = null;
+      const pts = sp && sgo ? sp.points.map((p) => Vector3.TransformCoordinates(p, sgo.transform.worldMatrix)) : [];
+      while (handles.length < pts.length) {
+        const h = CreateSphere('__splineHandle', { diameter: 0.28, segments: 8 }, bscene);
+        h.layerMask = EDITOR_LAYER;
+        h.renderingGroupId = 1;
+        handles.push(h);
+      }
+      handles.forEach((h, i) => {
+        const on = i < pts.length;
+        h.setEnabled(on);
+        if (!on || !sgo) return;
+        h.position.copyFrom(pts[i]);
+        h.metadata = { splinePoint: i, splineId: sgo.id };
+        h.material = splineEdit?.index === i ? handleSelMat : handleMat;
+      });
+      if (splineEdit && !dragging) splineProxy.position.copyFrom(pts[splineEdit.index]);
+      if (splineEdit) {
+        if (gizmos.gizmos.positionGizmo?.attachedNode !== splineProxy) gizmos.attachToNode(splineProxy);
+        attached = null;
+        gizmos.positionGizmoEnabled = true;
+        gizmos.rotationGizmoEnabled = gizmos.scaleGizmoEnabled = false;
+      }
+      const target = splineEdit ? null : editorView ? (sel[0] ?? null) : null;
+      if (splineEdit) {
+        /* the proxy keeps the gizmo */
+      } else if (target !== attached || gizmos.gizmos.positionGizmo?.attachedNode === splineProxy) {
         attached = target;
         gizmos.attachToNode(target ? backend.nodeOf(target) : null);
       } else if (target && gizmos.gizmos.positionGizmo?.attachedNode !== backend.nodeOf(target)) gizmos.attachToNode(backend.nodeOf(target));
-      gizmos.positionGizmoEnabled = !!target && editor.gizmo === 'move';
+      gizmos.positionGizmoEnabled = (!!target && editor.gizmo === 'move') || !!splineEdit;
       gizmos.rotationGizmoEnabled = !!target && editor.gizmo === 'rotate';
       gizmos.scaleGizmoEnabled = !!target && editor.gizmo === 'scale';
       const local = editor.gizmoSpace === 'local';

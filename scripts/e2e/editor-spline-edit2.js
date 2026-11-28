@@ -1,0 +1,30 @@
+// Second half of editor-spline-edit.js (after the driver clicked the handle).
+(async () => {
+  const E = window.__rsEditor;
+  const V = window.__rsView;
+  const SE = window.__rsSplineEdit;
+  const T = window.__splineTest;
+  const out = T.out;
+  const check = (name, ok, extra) => out.push(`${ok ? 'PASS' : 'FAIL'} ${name}${extra !== undefined ? ` (${JSON.stringify(extra)})` : ''}`);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(300);
+  check('click picks the handle', SE.get()?.index === 1, SE.get());
+  check('the move gizmo is on the point proxy', V.gizmos.gizmos.positionGizmo?.attachedNode === SE.proxy);
+  const pg = V.gizmos.gizmos.positionGizmo;
+  const before = E.scene.findById(T.id).getComponent('Spline').points[1].clone();
+  pg.onDragStartObservable.notifyObservers({});
+  SE.proxy.position.addInPlace(new SE.proxy.position.constructor(0, 2, 0));
+  pg.onDragObservable.notifyObservers({});
+  pg.onDragEndObservable.notifyObservers({});
+  await wait(200);
+  const after = E.scene.findById(T.id).getComponent('Spline').points[1];
+  check('dragging moves the spline point', Math.abs(after.y - before.y - 2) < 1e-4, [before.y, after.y]);
+  check('one undo step', E.undoLabels[0] === 'Move Spline Point', E.undoLabels[0]);
+  E.undo();
+  check('undo restores the point', Math.abs(E.scene.findById(T.id).getComponent('Spline').points[1].y - before.y) < 1e-6);
+  E.select([E.scene.find('Ball').id]);
+  for (let i = 0; i < 60 && (SE.handles() !== 0 || SE.get() !== null); i++) await wait(50);
+  check('another selection drops the handles', SE.handles() === 0 && SE.get() === null);
+  while (E.scene.findById(T.id) && E.canUndo) E.undo();
+  return out;
+})();
