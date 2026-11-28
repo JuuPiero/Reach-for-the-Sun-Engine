@@ -108,6 +108,7 @@ export class BabylonBackend {
 
   sync(scene: Scene, opts: SyncOptions = {}): void {
     const gen = ++this.gen;
+    RenderModules.graphics?.beginFrame();
     let lights = 0;
     this.mainCamera = null;
     let clear: Color3 | null = null;
@@ -168,7 +169,13 @@ export class BabylonBackend {
         c.minZ = cam.near;
         c.maxZ = cam.far;
         t.worldMatrix.decompose(undefined, c.rotationQuaternion!, c.position);
-        if (!this.mainCamera && cam.enabled && cam.main && active) {
+        // a camera with a target texture renders into it, never to the screen
+        const target = cam.targetTexture && cam.enabled && active ? cam.targetTexture : null;
+        if (target) {
+          if (RenderModules.graphics) RenderModules.graphics.cameraTarget(this.scene, c, target);
+          else missingModule('graphics', 'Camera.targetTexture');
+        }
+        if (!target && !this.mainCamera && cam.enabled && cam.main && active) {
           this.mainCamera = c;
           clear = cam.clearColor;
         }
@@ -225,6 +232,7 @@ export class BabylonBackend {
       this.scene.clearColor = new BColor4(cc.r, cc.g, cc.b, 1);
     }
     this.materials.prune();
+    RenderModules.graphics?.prune(this.scene);
     const dbg = (opts.debugLines ?? Debug.showLines) ? Debug._lines : [];
     const lines = opts.extraLines?.length ? [...dbg, ...opts.extraLines] : dbg;
     if (this.debugLines) this.debugLines.sync(lines);

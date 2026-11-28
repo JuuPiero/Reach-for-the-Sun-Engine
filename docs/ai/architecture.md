@@ -272,6 +272,15 @@ for its frame UVs (`vOffset = 1 − (row + 1) / rows`); unlit = texture through 
 Rotation helper: core `lookRotation(dir)` (yaw / pitch, +Z forward) — Babylon's `Quaternion.FromLookDirectionLH` needs an orthogonal
 up vector and gave reversed cameras.
 
+## 9i. Low-level graphics (milestone 14)
+core Graphics.ts: `RenderTexture` = built-in UserData type (`.rt.json`, like Material), `Texture2D` (RGBA top-down pixels, `ref` =
+`runtime:tex:<n>` registered in a map, `version` bumped by `apply()`, `toDataURL()` for the DOM UI), `isGraphicsTextureRef`.
+`Camera.targetTexture` (userdata field). render-babylon graphics.ts (module `graphics`): one RenderTargetTexture per RenderTexture and
+scene (recreated when its size changes) in `scene.customRenderTargets`, camera assigned each frame, render list = visible meshes that
+don't sample this texture (feedback loop), `forceLayerMaskCheck`; RawTexture per runtime ref (re-uploaded on version change); unused
+entries pruned after 120 frames. `MaterialCache.texture` routes `.rt.json` / `runtime:` paths there every frame (white placeholder
+while unresolved); sprites use those textures without cloning. Cameras with a target texture are never the screen camera.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

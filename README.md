@@ -170,6 +170,17 @@ Gói `@rs/gameplay` (bản build chỉ kèm khi dùng):
 - **SpriteAnimator**: chạy các frame From..To của sheet với FPS, Loop, Play On Start; `play(from, to)`, `stop()`.
 - Ảnh mẫu `Assets/Textures/GemSheet.png` (4 × 2 frame, tạo bằng `node scripts/gen-demo-textures.mjs`).
 
+## Đồ hoạ cấp thấp: Render Texture, Texture2D
+
+- **Render Texture** (`.rt.json`, Create ▸ Render Texture; Width / Height / Clear Color): gán vào **Camera ▸ Target Texture** →
+  camera đó vẽ vào texture (không vẽ ra màn hình); dùng file `.rt.json` làm texture của Material / Mesh (màn hình camera an ninh,
+  gương, minimap). Macro Shelf ▸ Camera ▸ **Monitor** tạo sẵn: Render Texture + camera + tấm màn hình. Vật đang hiện texture đó
+  không được vẽ vào chính nó.
+- **Texture2D** (script): `const t = new Texture2D(64, 64); t.fill(màu); t.setPixel(x, y, màu, alpha); t.apply();` rồi dùng
+  `t.ref` ở bất cứ chỗ nào nhận đường dẫn ảnh (`material.texture`, `sprite.sprite`, `uiImage.image`); `getPixel`, `destroy()`.
+  Hàng điểm ảnh từ trên xuống.
+- Bản build chỉ kèm phần này (module `graphics`) khi scene dùng file `.rt.json` hoặc script nhắc `Texture2D` / `RenderTexture`.
+
 ## Scene mẫu Showcase
 
 `Assets/Scenes/Showcase.scn.json` gom các tính năng mới: sprite động, spline + vật chạy kèm vệt trail, line laser, cửa bản lề có

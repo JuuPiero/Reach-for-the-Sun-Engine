@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Types, type Component } from '@rs/core';
+import { Assets, Camera, Mesh, Types, type Component } from '@rs/core';
 import { editor, type CreateKind, type RenderMode } from '../editor/Editor';
 import { AssetBrowser } from './AssetBrowser';
 import { Console } from './Console';
@@ -464,6 +464,27 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'VCam', icon: 'Camera', title: 'Virtual camera following the selected object (add a Camera Brain to the main camera)', action: () => { const target = editor.selectedObjects[0] ?? null; const g = editor.create('Empty'); g.name = 'VirtualCamera'; editor.addToSelection('VirtualCamera', (c) => void Object.assign(c, { follow: target })); } },
       { label: 'Orbit', icon: 'Rotate', title: 'Orbiting virtual camera around the selected object', action: () => { const target = editor.selectedObjects[0] ?? null; const g = editor.create('Empty'); g.name = 'OrbitCamera'; editor.addToSelection('VirtualCamera', (c) => void Object.assign(c, { follow: target, body: 'Orbit' })); } },
       { label: 'Brain', icon: 'Bulb2', action: addComp('CameraBrain'), title: 'Add a Camera Brain (drives the camera from virtual cameras) to the selection' },
+      {
+        label: 'Monitor',
+        icon: 'Photo',
+        title: 'A camera rendering into a new Render Texture shown on a screen quad',
+        action: async () => {
+          const rt = await editor.createUserData('RenderTexture');
+          if (!rt) return;
+          const u = await Assets.loadUserData(rt);
+          const camGo = editor.create('Camera');
+          camGo.name = 'MonitorCamera';
+          const cam = editor.scene.findById(camGo.id)?.getComponent(Camera);
+          if (cam) Object.assign(cam, { main: false, targetTexture: u });
+          const screen = editor.create('Plane');
+          screen.name = 'Monitor';
+          screen.transform.localScale.set(3.2, 1.8, 1);
+          screen.transform.localPosition.y += 1.5;
+          const mesh = editor.scene.findById(screen.id)?.getComponent(Mesh);
+          if (mesh) mesh.texture = rt;
+          editor.changed(true);
+        },
+      },
     ],
   },
   {

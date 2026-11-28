@@ -8,7 +8,7 @@ import type { Color3, Color4 } from '@babylonjs/core/Maths/math';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { IShadowLight } from '@babylonjs/core/Lights/shadowLight';
 import type { Light } from '@babylonjs/core/Lights/light';
-import type { Component, DebugLine, Environment, ParticleSystem } from '@rs/core';
+import type { Component, DebugLine, Environment, ParticleSystem, RenderTexture } from '@rs/core';
 
 /**
  * Optional parts of the Babylon renderer. BabylonBackend itself only knows transforms, StandardMaterial, lights and cameras;
@@ -18,7 +18,7 @@ import type { Component, DebugLine, Environment, ParticleSystem } from '@rs/core
  *   particles.ts        ParticleSystem                environment.ts sky / fog / tone mapping (Environment)
  *   post.ts             bloom / FXAA pipeline         shadows.ts     shadow maps of directional / spot lights
  *   debugLines.ts       Debug.drawLine                picking.ts     ray picking (editor)
- *   sprites.ts          SpriteRenderer (custom renderer)
+ *   sprites.ts          SpriteRenderer (custom renderer)       graphics.ts   render textures, runtime Texture2D
  *   lines.ts            LineRenderer / TrailRenderer (custom renderers: RenderModules.custom[typeName])
  * The editor imports all of them (`all.ts`); game builds import only what the build plan found in the shipped content
  * (`virtual:rs/modules`, packages/runtime/vite/buildPlan.ts), so unused Babylon code never reaches the bundle.
@@ -86,6 +86,13 @@ export interface RenderModuleSet {
   shadows?: { create(light: IShadowLight): ShadowGeneratorLike };
   debugLines?: new (scene: BScene) => DebugLinesLike;
   picking?: true;
+  /** Render textures + runtime Texture2D (graphics.ts). */
+  graphics?: {
+    beginFrame(): void;
+    cameraTarget(scene: BScene, camera: BCamera, rt: RenderTexture): void;
+    resolve(scene: BScene, path: string): Texture | null;
+    prune(scene: BScene): void;
+  };
 }
 
 export const RenderModules: RenderModuleSet = { shapes: {}, lights: {}, custom: {} };

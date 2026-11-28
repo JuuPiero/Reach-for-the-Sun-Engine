@@ -1,5 +1,6 @@
 import {
   Assets,
+  Texture2D,
   Types,
   UI,
   UIButton,
@@ -190,7 +191,10 @@ export class UIRenderer {
       }
       if (scroll?.enabled) bg = css(scroll.color, scroll.backgroundOpacity);
       if (image?.enabled) {
-        if (image.image) bgImage = `url("${Assets.url(image.image)}")`;
+        // runtime Texture2D: its PNG data URL (cached per version); render textures are not shown in the DOM UI
+        const rt = image.image.startsWith('runtime:') ? Texture2D.fromRef(image.image)?.toDataURL() : null;
+        if (rt) bgImage = `url("${rt}")`;
+        else if (image.image && !image.image.startsWith('runtime:') && !image.image.endsWith('.rt.json')) bgImage = `url("${Assets.url(image.image)}")`;
         bg = css(image.color);
       }
       if (button?.enabled) {

@@ -17,6 +17,8 @@ interface SpriteState {
   path: string;
   base: Texture | null;
   tex: Texture | null;
+  /** The texture is this sprite's clone (disposed with it). */
+  owned?: boolean;
 }
 
 const bases = new Map<string, Texture>();
@@ -52,10 +54,13 @@ RenderModules.custom.SpriteRenderer = {
     s.mesh.setEnabled(ctx.visible);
     if (!ctx.visible) return s;
     if (s.path !== r.sprite) {
-      s.tex?.dispose();
+      if (s.owned) s.tex?.dispose();
       s.path = r.sprite;
-      s.base = r.sprite ? baseTexture(r.sprite, ctx.scene) : null;
-      s.tex = s.base ? (s.base.clone() as Texture) : null;
+      const runtime = r.sprite.startsWith('runtime:') || r.sprite.endsWith('.rt.json');
+      s.base = !r.sprite ? null : runtime ? ((RenderModules.graphics?.resolve(ctx.scene, r.sprite) as Texture | null) ?? null) : baseTexture(r.sprite, ctx.scene);
+      // runtime / render textures are used directly (shared UVs), file images get a clone per sprite (own frame UVs)
+      s.tex = s.base ? (runtime ? s.base : (s.base.clone() as Texture)) : null;
+      s.owned = !runtime;
       s.mat.diffuseTexture = s.tex;
       s.mat.emissiveTexture = null;
     }
@@ -93,7 +98,7 @@ RenderModules.custom.SpriteRenderer = {
     return s;
   },
   dispose(s: SpriteState): void {
-    s.tex?.dispose();
+    if (s.owned) s.tex?.dispose();
     s.mesh.dispose();
     s.mat.dispose();
   },

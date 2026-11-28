@@ -4,6 +4,8 @@ import { Color3 } from '@babylonjs/core/Maths/math';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import type { Scene as BScene } from '@babylonjs/core/scene';
 import { Assets, type Material } from '@rs/core';
+import { missingModule, RenderModules } from './modules';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 
 /**
  * Material assets → Babylon StandardMaterials (one per Material, shared by every mesh using it, refreshed from the asset's fields
@@ -26,6 +28,13 @@ export class MaterialCache {
 
   /** Shared texture of a path at a tiling (textures with different tilings are separate objects). */
   texture(path: string, tiling = 1, hasAlpha = false): Texture {
+    // render textures / runtime textures: resolved every frame by the graphics module (never cached here)
+    if (path.startsWith('runtime:') || path.endsWith('.rt.json')) {
+      const g = RenderModules.graphics?.resolve(this.scene, path);
+      if (g) return g;
+      if (!RenderModules.graphics) missingModule('graphics', `texture ${path}`);
+      return this.white();
+    }
     const key = `${path}|${tiling}|${hasAlpha ? 1 : 0}`;
     let t = this.textures.get(key);
     if (!t) {
@@ -35,6 +44,13 @@ export class MaterialCache {
       this.textures.set(key, t);
     }
     return t;
+  }
+
+  private _white: Texture | null = null;
+  /** 1 × 1 white placeholder (unresolved render textures). */
+  white(): Texture {
+    if (!this._white) this._white = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, this.scene);
+    return this._white;
   }
 
   get(m: Material): StandardMaterial {

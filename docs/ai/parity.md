@@ -38,7 +38,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] Debug.drawLine / drawRay
 - [x] Skinned meshes + Motion (clips of the model, cross-fade, FSM)
 - [x] Line renderer / trail renderer (camera-facing ribbons, start → end width / colour / alpha)
-- [ ] Low-level graphics: RenderTexture + camera target texture, runtime Texture2D, Graphics.drawMesh / blit, post effects from materials, GL
+- [~] Low-level graphics: RenderTexture assets + Camera.targetTexture, runtime Texture2D (materials / sprites / UI); no Graphics.drawMesh / blit / material post effects / GL
 - [ ] Custom shaders (ShaderLab-like files), shader globals, shader graph
 - [ ] GPU instancing control, baked (GPU) animation crowds
 - [ ] Reflection / light probes, skybox cubemaps

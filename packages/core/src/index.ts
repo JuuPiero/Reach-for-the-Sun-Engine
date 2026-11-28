@@ -9,6 +9,7 @@ export * from './GameObject';
 export * from './Scene';
 export * from './UserData';
 export * from './Material';
+export * from './Graphics';
 export * from './Prefab';
 export * from './assets';
 export * from './serialization';

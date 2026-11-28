@@ -4,7 +4,8 @@ import { UserData } from './UserData';
 
 export const MATERIAL_BLEND_MODES = ['Opaque', 'Cutout', 'Transparent', 'Additive'] as const;
 export type MaterialBlendMode = (typeof MATERIAL_BLEND_MODES)[number];
-const IMAGES = ['png', 'jpg', 'jpeg', 'webp'];
+/** Images, and render textures (a camera's output on a surface). */
+const IMAGES = ['png', 'jpg', 'jpeg', 'webp', 'rt.json'];
 
 /**
  * Material asset (`.mat.json`, RE's .mdf material settings): a physically based surface shared by every Mesh that references it

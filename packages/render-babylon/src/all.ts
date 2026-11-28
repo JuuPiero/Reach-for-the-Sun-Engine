@@ -18,5 +18,6 @@ import './shadows';
 import './debugLines';
 import './lines';
 import './sprites';
+import './graphics';
 import './picking';
 export * from './index';

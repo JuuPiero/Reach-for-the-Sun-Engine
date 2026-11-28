@@ -68,6 +68,7 @@ export function AssetBrowser() {
     { label: 'Motion FSM', action: () => void editor.createFsm(dir).then((p) => setRenaming(p)) },
     { label: 'Animation Clip', action: () => void editor.createClip(dir).then((p) => setRenaming(p)) },
     { label: 'Material', action: () => void editor.createUserData('Material', dir).then((p) => p && setRenaming(p)) },
+    { label: 'Render Texture', action: () => void editor.createUserData('RenderTexture', dir).then((p) => p && setRenaming(p)) },
     {
       label: 'UserData',
       submenu: editor.userDataTypes().length ? editor.userDataTypes().filter((t) => !t.options.fileExt).map((t) => ({ label: t.name, action: () => void editor.createUserData(t.name, dir) })) : [{ label: '(no UserData class in the scripts)', disabled: true }],
@@ -388,7 +389,7 @@ export function AssetBrowser() {
                       }}
                     />
                   ) : (
-                    <div className="rs-tile-name">{baseName(f.path).replace(/\.(scn|pfb|user|fsm|mat|anim)\.json$/, '')}</div>
+                    <div className="rs-tile-name">{baseName(f.path).replace(/\.(scn|pfb|user|fsm|mat|anim|rt)\.json$/, '')}</div>
                   )}
                   {tileSize === 'list' ? <div className="rs-tile-kind">{v.kind}</div> : null}
                 </div>

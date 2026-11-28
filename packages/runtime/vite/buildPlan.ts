@@ -36,6 +36,7 @@ export const MODULE_FILES: Record<string, string> = {
   debugLines: 'render-babylon/src/debugLines.ts',
   lines: 'render-babylon/src/lines.ts',
   sprites: 'render-babylon/src/sprites.ts',
+  graphics: 'render-babylon/src/graphics.ts',
   ui: 'runtime/src/ui.ts',
   navigation: 'navigation/src/index.ts',
   gameplay: 'gameplay/src/index.ts',
@@ -78,6 +79,7 @@ const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(RigidBody|Collider|CharacterController|Physics|Joint)\b/, PHYSICS_MODULE],
   [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
   [/\bSpriteRenderer\b/, 'sprites'],
+  [/\b(Texture2D|RenderTexture|targetTexture)\b/, 'graphics'],
   [/@rs\/navigation|\bNavMesh(Surface|Agent|Obstacle|Modifier)?\b/, 'navigation'],
   [/@rs\/gameplay|\b(Spline|SplineFollower|VirtualCamera|CameraBrain)\b/, 'gameplay'],
   [/\bParticleSystem\b/, 'particles'],
@@ -221,6 +223,7 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
       for (const [name, s] of scriptOfClass) if (s !== p && new RegExp(`\\b${name}\\b`).test(src)) useScript(s, `${p} names ${name}`);
       continue;
     }
+    if (p.endsWith('.rt.json')) need('graphics', `render texture ${p}`);
     if (JSON_RE.test(p)) {
       let j: unknown;
       try {

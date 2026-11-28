@@ -19,7 +19,7 @@ export class Mesh extends Component {
   /** Material asset (`.mat.json`); when set it replaces the colour / texture below (and a model's own materials). */
   @field({ type: 'userdata', userDataType: 'Material', header: 'Material' }) material: Material | null = null;
   @field({ visibleIf: inline }) color = new Color3(0.8, 0.8, 0.8);
-  @field({ type: 'asset', assetKind: ['png', 'jpg', 'jpeg', 'webp'], visibleIf: inline }) texture = '';
+  @field({ type: 'asset', assetKind: ['png', 'jpg', 'jpeg', 'webp', 'rt.json'], visibleIf: inline }) texture = '';
   /** Texture repeat (UV scale). */
   @field({ min: 0.01, step: 0.1, visibleIf: inline }) tiling = 1;
   @field({ visibleIf: inline }) emissive = new Color3(0, 0, 0);
@@ -36,6 +36,8 @@ export class Camera extends Component {
   clearColor = new Color3(0.16, 0.17, 0.2);
   /** The camera the game draws through (the first enabled main camera). */
   main = true;
+  /** Render into this RenderTexture (`.rt.json`) instead of the screen. */
+  @field({ type: 'userdata', userDataType: 'RenderTexture' }) targetTexture: import('../Graphics').RenderTexture | null = null;
 
   /** World ray through a game-view point (CSS pixels from the top-left, like Input.mouseX / mouseY). */
   screenPointToRay(x: number, y: number): { origin: Vector3; direction: Vector3 } {

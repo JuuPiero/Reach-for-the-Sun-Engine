@@ -135,7 +135,7 @@ export function AssetInput({ value, exts, onChange }: { value: string; exts: str
     >
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">(None)</option>
-        {value && !files.includes(value) ? <option value={value}>{value} (missing)</option> : null}
+        {value && !files.includes(value) ? <option value={value}>{value.startsWith('runtime:') ? 'Runtime texture (script)' : `${value} (missing)`}</option> : null}
         {files.map((f) => (
           <option key={f} value={f}>
             {f.replace(/^Assets\//, '')}
