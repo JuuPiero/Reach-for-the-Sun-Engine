@@ -4,6 +4,7 @@ import { Prefab } from './Prefab';
 import type { PrefabJson, UserDataJson } from './serialization';
 import type { UserData } from './UserData';
 import { normalizeFsm, type MotionFsmData } from './MotionFsm';
+import { normalizeClip, type AnimClipData } from './AnimClip';
 
 /**
  * Project files by path (`Assets/...`, the RE way: references are paths). `baseUrl` is where they are served
@@ -14,6 +15,7 @@ const json = new Map<string, Promise<unknown>>();
 const userData = new Map<string, UserData>();
 const prefabs = new Map<string, Prefab>();
 const fsms = new Map<string, MotionFsmData>();
+const clips = new Map<string, AnimClipData>();
 let readUserData: ((j: UserDataJson, path: string) => UserData | null) | null = null;
 
 export const ASSET_EXT = {
@@ -21,6 +23,7 @@ export const ASSET_EXT = {
   prefab: '.pfb.json',
   userdata: '.user.json',
   fsm: '.fsm.json',
+  anim: '.anim.json',
   material: '.mat.json',
 } as const;
 
@@ -127,17 +130,38 @@ export const Assets = {
     fsms.set(path, d);
   },
 
+  /** Loads an animation clip (shared, normalized). */
+  async loadClip(path: string): Promise<AnimClipData | null> {
+    const have = clips.get(path);
+    if (have) return have;
+    try {
+      const d = normalizeClip(await Assets.loadJson<AnimClipData>(path));
+      clips.set(path, d);
+      return d;
+    } catch (e) {
+      Debug.error(`AnimClip ${path}: ${(e as Error).message}`);
+      return null;
+    }
+  },
+  getClip(path: string): AnimClipData | null {
+    return clips.get(path) ?? null;
+  },
+  /** Replaces the shared data of a clip (the editor after an edit). */
+  setClip(path: string, d: AnimClipData): void {
+    clips.set(path, d);
+  },
+
   /** Loads every UserData / prefab / MotionFsm a JSON document mentions (recursively for prefabs). */
   async preloadReferences(doc: unknown): Promise<void> {
     const refs = new Set<string>();
     const walk = (v: unknown) => {
       if (typeof v === 'string') {
-        if (isUserDataPath(v) || v.endsWith(ASSET_EXT.prefab) || v.endsWith(ASSET_EXT.fsm)) refs.add(v);
+        if (isUserDataPath(v) || v.endsWith(ASSET_EXT.prefab) || v.endsWith(ASSET_EXT.fsm) || v.endsWith(ASSET_EXT.anim)) refs.add(v);
       } else if (Array.isArray(v)) v.forEach(walk);
       else if (v && typeof v === 'object') Object.values(v).forEach(walk);
     };
     walk(doc);
-    await Promise.all([...refs].map((r) => (isUserDataPath(r) ? Assets.loadUserData(r) : r.endsWith(ASSET_EXT.fsm) ? Assets.loadFsm(r) : Assets.loadPrefab(r))));
+    await Promise.all([...refs].map((r) => (isUserDataPath(r) ? Assets.loadUserData(r) : r.endsWith(ASSET_EXT.fsm) ? Assets.loadFsm(r) : r.endsWith(ASSET_EXT.anim) ? Assets.loadClip(r) : Assets.loadPrefab(r))));
   },
 
   /** Forgets cached files (the editor after a file changed on disk). */
@@ -145,12 +169,14 @@ export const Assets = {
     if (!path) {
       json.clear();
       fsms.clear();
+      clips.clear();
       userData.clear();
       for (const p of prefabs.values()) p.data = null;
       return;
     }
     json.delete(path);
     fsms.delete(path);
+    clips.delete(path);
     userData.delete(path);
     const p = prefabs.get(path);
     if (p) p.data = null;

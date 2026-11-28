@@ -528,6 +528,7 @@ export function assetVisual(path: string, dir: boolean): { icon: (p: P) => JSX.E
   if (p.endsWith('.pfb.json')) return { icon: Icons.Prefab, color: '#3fa7ff', kind: 'Prefab' };
   if (p.endsWith('.user.json')) return { icon: Icons.UserData, color: '#ff6fa6', kind: 'UserData' };
   if (p.endsWith('.fsm.json')) return { icon: Icons.Fsm, color: '#ff5d73', kind: 'MotionFsm' };
+  if (p.endsWith('.anim.json')) return { icon: Icons.Play, color: '#e45bd8', kind: 'AnimClip' };
   if (p.endsWith('.mat.json')) return { icon: Icons.Material, color: '#ffb347', kind: 'Material' };
   if (p.endsWith('.ts')) return { icon: Icons.Script, color: '#62d26f', kind: 'Script' };
   if (/\.(glb|gltf)$/.test(p)) return { icon: Icons.Model, color: '#4fd1c5', kind: 'Model' };

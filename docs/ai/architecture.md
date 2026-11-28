@@ -199,6 +199,24 @@ parameters / states (renames follow into transitions / initial) / transitions / 
 - `Component.invokeRepeating` schedules on a grid (`next += interval`), `cancelInvoke` bumps `_invokeGen`; scene timers compare
   with a 1e-9 tolerance (float sums of frame times).
 
+## 9b. Property animation (milestone 7)
+- core `AnimClip.ts`: `.anim.json` = `{ format, kind: 'AnimClip', length, frameRate, loop, curves: [{ path, property, keys: [[t, v]],
+  interp }], events: [{ time, method, arg }] }` (`normalizeClip` fills defaults, sorts keys). `evaluateCurve` (linear / step /
+  smooth = Hermite with Catmull-Rom tangents, flat ends), `sampleClip(clip, root, t)` resolves `path` by child names and the
+  property (`position|rotation|scale.<axis>` local, rotation as YXZ euler degrees combined with the current rotation's other axes,
+  `active` = update + draw, `<Type>.<field>[.<axis>]` on the first component of that type), `fireClipEvents(from, to]`,
+  `readProperty` / `animatableProperties` / `setKey` (keys within half a frame merge) for the editor. Assets: `loadClip` /
+  `getClip` / `setClip` (shared data, preloaded like FSMs: `ASSET_EXT.anim`).
+- `Animation` component (components/animation.ts): plays `clip` (or `play(path)`), wrap Clip / Loop / Once / PingPong, events
+  fired for (prev, t] and across a loop. Animating the *animated object's own* `active` stops its updates (like Unity).
+- Editor: **asset undo steps** (`recordAssetUndo(label, key, get, apply, coalesce)`, entries without a scene snapshot; clip edits go
+  through `recordClipUndo` + `saveClipSoon` = `Assets.setClip` + write after 300 ms). **Scene preview**
+  (`beginScenePreview` / `endScenePreview`, `previewLock`): scene undo + dirty are suspended, the scene is rebuilt from the snapshot
+  when the preview ends (Play, Save, scene undo and the window end it; `rs:preview-ended` tells the window).
+- `ui/AnimationWindow.tsx`: floating RE-style panel; target = selection or nearest ancestor with an Animation (by id, scenes are
+  rebuilt); sampling effect on time / clip changes and after each edit; record mode listens to 'inspector' events and keys every
+  tracked property (all objects below the target × `animatableProperties`) whose value differs from what the last sample applied.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

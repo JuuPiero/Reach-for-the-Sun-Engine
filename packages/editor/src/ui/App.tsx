@@ -11,6 +11,7 @@ import { Inspector } from './Inspector';
 import { ContextMenuHost, MenuBar, showContextMenu, type MenuItem } from './Menu';
 import { RuntimeView, setGizmo } from './RuntimeView';
 import { ProjectSettingsWindow } from './ProjectSettings';
+import { AnimationWindow } from './AnimationWindow';
 
 const LAYOUT_KEY = 'rs.layout';
 type Layout = { left: number; right: number; bottom: number; preset?: string };
@@ -25,10 +26,16 @@ const LAYOUTS: Record<string, Layout> = {
 export function App() {
   useEditor('mode', 'dirty', 'scene', 'selection', 'gizmo', 'log');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [animOpen, setAnimOpen] = useState(false);
   useEffect(() => {
     const open = () => setSettingsOpen(true);
+    const anim = () => setAnimOpen(true);
     window.addEventListener('rs:project-settings', open);
-    return () => window.removeEventListener('rs:project-settings', open);
+    window.addEventListener('rs:animation-window', anim);
+    return () => {
+      window.removeEventListener('rs:project-settings', open);
+      window.removeEventListener('rs:animation-window', anim);
+    };
   }, []);
   const [layout, setLayout] = useState<Layout>(() => {
     try {
@@ -64,6 +71,7 @@ export function App() {
       else if (ctrl && (k === 'y' || (k === 'z' && e.shiftKey))) (e.preventDefault(), editor.redo());
       else if (ctrl && k === 'd') (e.preventDefault(), editor.duplicateSelection());
       else if (ctrl && k === 'g') (e.preventDefault(), editor.groupSelection());
+      else if (ctrl && k === '6') (e.preventDefault(), window.dispatchEvent(new Event('rs:animation-window')));
       else if (ctrl && k === 'p') (e.preventDefault(), editor.mode === 'edit' ? editor.play() : editor.stop());
       else if (ctrl && e.shiftKey && k === 'n') (e.preventDefault(), editor.create('Empty'));
       else if (e.key === 'Delete' && editor.mode === 'edit' && !t?.closest('.rs-assets')) editor.deleteSelection();
@@ -150,6 +158,7 @@ export function App() {
       items: () => [
         { label: 'Asset Browser', action: () => setBottomTab('assets') },
         { label: 'Console', action: () => setBottomTab('console') },
+        { label: 'Animation', shortcut: 'Ctrl+6', action: () => setAnimOpen(true) },
         { label: 'Project Settings', action: () => setSettingsOpen(true) },
         { separator: true },
         { label: 'Layout', submenu: Object.keys(LAYOUTS).map((n) => check(n, layout.preset === n, () => setLayout({ ...LAYOUTS[n], preset: n }))) },
@@ -221,6 +230,7 @@ export function App() {
       </div>
       <ContextMenuHost />
       {settingsOpen ? <ProjectSettingsWindow onClose={() => setSettingsOpen(false)} /> : null}
+      {animOpen ? <AnimationWindow onClose={() => setAnimOpen(false)} /> : null}
     </div>
   );
 }
@@ -478,6 +488,8 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
     items: [
       { label: 'Motion', icon: 'Play', action: addComp('Motion'), title: 'Add Motion (animation clips of the model) to the selection' },
       { label: 'FSM', icon: 'Fsm', action: () => void editor.createFsm(), title: 'New Motion FSM asset' },
+      { label: 'Animation', icon: 'Play', action: addComp('Animation'), title: 'Add an Animation (property clips) to the selection' },
+      { label: 'Anim Win', icon: 'Layout', action: () => window.dispatchEvent(new Event('rs:animation-window')), title: 'Animation window (Ctrl+6)' },
     ],
   },
   {

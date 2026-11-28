@@ -35,6 +35,9 @@ import {
   isUserDataPath,
   userDataExt,
   emptyFsm,
+  newClip,
+  normalizeClip,
+  type AnimClipData,
   serializeLinkedFolder,
   serializePrefabTree,
   remapJsonIds,
@@ -70,9 +73,12 @@ export type CreateKind = 'Empty' | MeshShape | 'DirectionalLight' | 'PointLight'
 
 interface UndoEntry {
   label: string;
-  scene: SceneJson;
+  /** Scene snapshot (scene steps) — absent for asset steps. */
+  scene?: SceneJson;
   selection: number[];
   time: number;
+  /** Asset step: the asset's JSON before the change and how to put a JSON back (recordAssetUndo). */
+  asset?: { key: string; json: unknown; get: () => unknown; apply: (json: unknown) => void };
 }
 
 export type RenderMode = 'default' | 'wireframe' | 'points' | 'bounds' | 'nopost';
@@ -297,6 +303,10 @@ export class Editor {
   }
 
   async saveScene(saveAs = false): Promise<void> {
+    if (this.previewLock) {
+      this.endScenePreview();
+      window.dispatchEvent(new Event('rs:preview-ended'));
+    }
     if (this.prefabMode && this.mode === 'edit') return this.savePrefab();
     if (this.mode !== 'edit') {
       Debug.warn('Stop play mode before saving the scene');
@@ -364,7 +374,7 @@ export class Editor {
   // ---- undo -------------------------------------------------------------------------------------------------------------
   /** Snapshot before a change. `coalesce`: repeated changes with the same label within 600 ms make one step (drags). */
   recordUndo(label: string, coalesce = false): void {
-    if (this.mode !== 'edit') return;
+    if (this.mode !== 'edit' || this.previewLock) return;
     const top = this.undoStack[this.undoStack.length - 1];
     const now = performance.now();
     if (coalesce && top && top.label === label && now - top.time < 600) {
@@ -375,9 +385,46 @@ export class Editor {
     if (this.undoStack.length > 200) this.undoStack.shift();
     this.redoStack = [];
   }
+  /**
+   * Undo step of an asset edit (animation clips...): `get` returns the asset's current JSON, `apply` puts one back (and saves it).
+   * Call before changing the asset; `coalesce` merges repeated edits of the same key within 600 ms (drags).
+   */
+  recordAssetUndo(label: string, key: string, get: () => unknown, apply: (json: unknown) => void, coalesce = false): void {
+    if (this.mode !== 'edit') return;
+    const top = this.undoStack[this.undoStack.length - 1];
+    const now = performance.now();
+    if (coalesce && top?.asset?.key === key && top.label === label && now - top.time < 600) {
+      top.time = now;
+      return;
+    }
+    this.undoStack.push({ label, selection: [...this.selection], time: now, asset: { key, json: structuredClone(get()), get, apply } });
+    if (this.undoStack.length > 200) this.undoStack.shift();
+    this.redoStack = [];
+  }
+  /**
+   * Scene preview (the Animation window samples clips into the scene): scene undo steps and the dirty flag are suspended until
+   * the preview ends, then the scene is rebuilt from the snapshot taken when it started (preview poses are never kept).
+   */
+  previewLock = false;
+  private previewSnapshot: SceneJson | null = null;
+  beginScenePreview(): void {
+    if (this.previewLock || this.mode !== 'edit') return;
+    this.previewSnapshot = serializeScene(this.scene, INLINE);
+    this.previewLock = true;
+  }
+  endScenePreview(): void {
+    if (!this.previewLock) return;
+    this.previewLock = false;
+    const snap = this.previewSnapshot;
+    this.previewSnapshot = null;
+    if (!snap) return;
+    const s = deserializeScene(snap, this.scene.name);
+    s.path = this.scene.path;
+    this.setScene(s, false);
+  }
   /** After a change: dirty + UI refresh. */
   changed(structure = false): void {
-    if (this.mode === 'edit') this.setDirty(true);
+    if (this.mode === 'edit' && !this.previewLock) this.setDirty(true);
     this.emit(structure ? 'scene' : 'inspector');
     if (structure) this.emit('inspector');
   }
@@ -450,8 +497,16 @@ export class Editor {
     if (this.mode !== 'edit') return;
     const e = from.pop();
     if (!e) return;
+    if (e.asset) {
+      const a = e.asset;
+      to.push({ label: e.label, selection: [...this.selection], time: 0, asset: { ...a, json: structuredClone(a.get()) } });
+      a.apply(structuredClone(a.json));
+      this.emit('inspector');
+      return;
+    }
+    if (this.previewLock) this.endScenePreview();
     to.push({ label: e.label, scene: serializeScene(this.scene, INLINE), selection: [...this.selection], time: 0 });
-    const s = deserializeScene(e.scene, this.scene.name);
+    const s = deserializeScene(e.scene!, this.scene.name);
     s.path = this.scene.path;
     this.selection = e.selection;
     this.setScene(s, false);
@@ -749,6 +804,43 @@ export class Editor {
     return p;
   }
 
+  // ---- animation clips (.anim.json) -------------------------------------------------------------------------------------
+  /** New empty clip asset (loaded + shared). */
+  async createClip(dir = this.assetFolder, base = 'NewAnimation'): Promise<string> {
+    const p = this.freeAssetPath(dir, base, '.anim.json');
+    const data = newClip();
+    await this.write(p, data);
+    Assets.setClip(p, data);
+    await this.refreshFiles();
+    return p;
+  }
+  private clipTimers = new Map<string, number>();
+  /** Shares an edited clip (players pick it up) and writes the file 300 ms after the last edit. */
+  saveClipSoon(path: string, data: AnimClipData): void {
+    Assets.setClip(path, data);
+    clearTimeout(this.clipTimers.get(path));
+    this.clipTimers.set(
+      path,
+      window.setTimeout(() => {
+        this.clipTimers.delete(path);
+        void this.write(path, data);
+      }, 300),
+    );
+  }
+  /** Undo step for a clip edit (call before mutating the clip object). */
+  recordClipUndo(label: string, path: string, coalesce = false): void {
+    this.recordAssetUndo(
+      label,
+      `clip:${path}`,
+      () => Assets.getClip(path),
+      (json) => {
+        this.saveClipSoon(path, normalizeClip(json as AnimClipData));
+        this.emit('inspector');
+      },
+      coalesce,
+    );
+  }
+
   /** Clip names of every loaded model with a Motion in the scene (FSM editor suggestions). */
   knownClips(): string[] {
     const s = new Set<string>();
@@ -763,6 +855,8 @@ export class Editor {
 
   // ---- play mode --------------------------------------------------------------------------------------------------------
   play(): void {
+    this.endScenePreview();
+    window.dispatchEvent(new Event('rs:preview-ended'));
     if (this.prefabMode) return Debug.warn('Back to the scene to play (prefab mode)');
     if (this.mode === 'pause') {
       this.mode = 'play';

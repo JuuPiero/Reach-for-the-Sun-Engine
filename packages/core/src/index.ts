@@ -19,6 +19,8 @@ export * from './components/lines';
 export * from './components/physics';
 export * from './MotionFsm';
 export * from './components/motion';
+export * from './AnimClip';
+export * from './components/animation';
 export * from './SceneManager';
 export * from './Tween';
 export * from './Audio';

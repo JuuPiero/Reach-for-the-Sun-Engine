@@ -97,6 +97,21 @@ export class Player extends Behavior {
 - **Skinned mesh**: model glTF / GLB có skin (xương) chạy trực tiếp — Motion điều khiển các clip của nó như model thường (cross-fade,
   FSM). Demo: xúc tu `Assets/Models/Tentacle.glb` (4 xương, clip Idle / Wiggle, tạo bằng `scripts/gen-skinned.mjs`) trong folder Gimmick.
 
+## Animation clip (cửa sổ Animation)
+
+- **Clip** `.anim.json` (Create ▸ Animation Clip, hoặc nút New Clip của cửa sổ): các track = đường dẫn object con + thuộc tính
+  (`position.x/y/z`, `rotation.x/y/z` độ, `scale.x/y/z`, `active`, field số / bool / Vector3 / Color3 của component, ví dụ
+  `Mesh.color.r`, `PointLight.intensity`), mỗi track một danh sách key; nội suy Linear / Smooth / Step; Length, FPS, Loop;
+  event (gọi `method(arg)` trên component của object khi thời gian đi qua).
+- **Animation** (component): `clip` (+ danh sách `clips`), Play On Start, Speed, Wrap (theo clip / Loop / Once / PingPong).
+  Script: `play(path?)`, `stop()`, `pause()`, `resume()`, `sample(t)`, `time`, `normalizedTime`, `isPlaying`.
+- **Cửa sổ Animation** (Windows ▸ Animation, Ctrl+6, Macro Shelf ▸ Motion ▸ Anim Win): dope sheet của object đang chọn (hoặc cha
+  gần nhất có Animation): chọn clip, New Clip, Add Property (theo object con ▸ nhóm ▸ thuộc tính), thước thời gian (click / kéo
+  để tua), Play xem trước (Space), nhảy key trước / sau, **Record** (●: sửa object bằng Inspector / gizmo thì thành key tại vị trí
+  đầu đọc), ô giá trị của từng track (gõ = đặt key), ◆ thêm key, kéo key theo thời gian, Delete xoá key đang chọn, Ctrl + lăn
+  chuột để zoom, sự kiện (Event). Khi xem trước, scene hiện tư thế của clip; tắt xem trước / Play / Save trả scene về như cũ (thay
+  đổi khi xem trước không vào scene). Sửa clip có Undo / Redo (Ctrl+Z) như sửa scene, file ghi sau 300 ms.
+
 ## Line / Trail Renderer
 
 - **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng

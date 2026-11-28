@@ -27,7 +27,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] `.scn.json` scenes, linked folders (sub-scenes), additive load / unload, dontDestroyOnLoad
 - [x] Prefabs: instances with overrides, prefab mode, apply / revert / unpack, nested prefabs
 - [x] Undo / redo (scene snapshots), multi-select editing
-- [~] Undo for asset edits (UserData / material / FSM edits are saved immediately, no undo)
+- [~] Undo for asset edits: animation clips (asset undo steps); UserData / material / FSM edits still have none
 - [ ] Find references in scene / project
 
 ## Rendering
@@ -48,7 +48,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 
 ## Animation
 - [x] Model clips driven by Motion, Motion FSM (`.fsm.json`) with parameters / transitions / conditions, FSM editor
-- [ ] Property animation clips (keyframed fields / transforms of any object) + Animation window (dopesheet, curves, record, events)
+- [~] Property animation clips (`.anim.json`, Animation component) + Animation window (dope sheet, record, preview, events, asset undo) — no curve editor / tangent handles yet
 - [ ] Animator-controller-like layers / blend trees / avatar masks
 - [ ] Animancer-style code playback API
 
