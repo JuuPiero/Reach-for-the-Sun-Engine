@@ -214,7 +214,7 @@ function originOf(id: string, projectRoot: string): string {
   if (p.includes('/@babylonjs/core/')) return 'Babylon.js core';
   if (p.includes('/@babylonjs/loaders/')) return 'Babylon.js loaders (glTF)';
   if (p.includes('/@dimforge/rapier')) return 'Rapier physics (JS glue)';
-  const m = /\/packages\/(core|render-babylon|runtime|physics)\//.exec(p);
+  const m = /\/packages\/(core|render-babylon|runtime|physics|navigation)\//.exec(p);
   if (m) return `RS Engine ${m[1]}`;
   if (p.toLowerCase().startsWith(projectRoot.replace(/\\/g, '/').toLowerCase())) return 'Project scripts';
   if (p.startsWith('\0')) return 'Generated';
