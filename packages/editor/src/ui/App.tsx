@@ -444,6 +444,7 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'Plane', icon: 'Plane', kind: 'Plane' },
       { label: 'Floor', icon: 'Plane', kind: 'Ground' },
       { label: 'Torus', icon: 'Torus', kind: 'Torus' },
+      { label: 'Sprite', icon: 'Image', title: 'A SpriteRenderer object (drop an image on it, or set Sprite)', action: () => { const g = editor.create('Empty'); g.name = 'Sprite'; editor.addToSelection('SpriteRenderer'); } },
     ],
   },
   {

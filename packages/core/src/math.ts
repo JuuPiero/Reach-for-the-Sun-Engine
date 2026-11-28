@@ -27,3 +27,10 @@ export function clamp(v: number, min: number, max: number): number {
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
+
+/** Rotation that turns +Z (forward) toward `dir`, keeping +Y up (no roll). */
+export function lookRotation(dir: Vector3, out = new Quaternion()): Quaternion {
+  const yaw = Math.atan2(dir.x, dir.z);
+  const pitch = -Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+  return Quaternion.RotationYawPitchRollToRef(yaw, pitch, 0, out);
+}

@@ -78,3 +78,17 @@ png('Sparkle.png', 64, 64, (x, y) => {
   const a = Math.min(1, star + glow);
   return [255, 255, 255, Math.round(a * 255)];
 });
+// sprite sheet: a spinning gem, 4 × 2 frames of 64 px (SpriteRenderer columns 4, rows 2)
+png('GemSheet.png', 256, 128, (x, y) => {
+  const f = Math.floor(x / 64) + Math.floor(y / 64) * 4;
+  const lx = (x % 64) - 31.5;
+  const ly = (y % 64) - 31.5;
+  const squash = Math.abs(Math.cos((f / 8) * Math.PI)) * 0.85 + 0.15; // the gem turns: narrower then wider
+  const ax = Math.abs(lx) / (26 * squash);
+  const ay = Math.abs(ly) / 28;
+  const inside = ax + ay <= 1;
+  if (!inside) return [0, 0, 0, 0];
+  const shade = 0.55 + 0.45 * (lx < 0 === f < 4 ? 1 - ax : ax) * (ly < 0 ? 1 : 0.7);
+  const edge = ax + ay > 0.86;
+  return edge ? [255, 255, 255, 255] : [Math.round(80 * shade), Math.round(200 * shade), Math.round(255 * shade), 255];
+});

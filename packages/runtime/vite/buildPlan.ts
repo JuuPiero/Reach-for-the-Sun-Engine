@@ -35,6 +35,7 @@ export const MODULE_FILES: Record<string, string> = {
   shadows: 'render-babylon/src/shadows.ts',
   debugLines: 'render-babylon/src/debugLines.ts',
   lines: 'render-babylon/src/lines.ts',
+  sprites: 'render-babylon/src/sprites.ts',
   ui: 'runtime/src/ui.ts',
   navigation: 'navigation/src/index.ts',
   gameplay: 'gameplay/src/index.ts',
@@ -76,6 +77,7 @@ const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController', '
 const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(RigidBody|Collider|CharacterController|Physics|Joint)\b/, PHYSICS_MODULE],
   [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
+  [/\bSpriteRenderer\b/, 'sprites'],
   [/@rs\/navigation|\bNavMesh(Surface|Agent|Obstacle|Modifier)?\b/, 'navigation'],
   [/@rs\/gameplay|\b(Spline|SplineFollower|VirtualCamera|CameraBrain)\b/, 'gameplay'],
   [/\bParticleSystem\b/, 'particles'],
@@ -167,6 +169,7 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
     if (LIGHT_MODULES[type]) need(LIGHT_MODULES[type], at);
     if (type === 'ParticleSystem') need('particles', at);
     if (type === 'LineRenderer' || type === 'TrailRenderer') need('lines', at);
+    if (type === 'SpriteRenderer') need('sprites', at);
     if (type.startsWith('NavMesh')) need('navigation', at);
     if (GAMEPLAY_TYPES.has(type)) need('gameplay', at);
     if (type === 'Environment') {

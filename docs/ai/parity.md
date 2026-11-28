@@ -43,7 +43,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [ ] GPU instancing control, baked (GPU) animation crowds
 - [ ] Reflection / light probes, skybox cubemaps
 - [ ] Render pipeline asset with volumes (URP-like), camera stacking
-- [ ] Sprite rendering (SpriteRenderer, sprite sheets / editor, 9-slice), sorting layers, sprite masks
+- [~] Sprite rendering: SpriteRenderer (sheets, billboard, lit / unlit, sorting order) + SpriteAnimator; no sprite editor / 9-slice / sorting layers / masks / 2D pipeline
 - [ ] Render stats window (draw calls / triangles) — the Runtime view overlay shows meshes / triangles
 
 ## Animation

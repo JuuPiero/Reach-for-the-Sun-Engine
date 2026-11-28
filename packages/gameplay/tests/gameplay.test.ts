@@ -62,6 +62,10 @@ test('SplineFollower moves at its speed and ping-pongs; CameraBrain follows the 
   assert.equal(brain.liveCamera, va);
   const want = mover.transform.position.add(new Vector3(0, 2, -5));
   assert.ok(cam.transform.position.equalsWithEpsilon(want, 0.15), 'camera at the follow offset');
+  // the camera's +Z looks at the target's aim point
+  const fwd = Vector3.TransformNormal(Vector3.Forward(), cam.transform.worldMatrix).normalize();
+  const toTarget = mover.transform.position.add(va.aimOffset).subtract(cam.transform.position).normalize();
+  assert.ok(Vector3.Dot(fwd, toTarget) > 0.99, `camera looks at the target (${Vector3.Dot(fwd, toTarget).toFixed(3)})`);
   vb.moveToTop();
   scene.step(1 / 60);
   assert.equal(brain.liveCamera, vb);

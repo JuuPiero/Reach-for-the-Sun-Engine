@@ -161,6 +161,22 @@ Gói `@rs/gameplay` (bản build chỉ kèm khi dùng):
   nhất), Aim = LookAt, FOV) và **CameraBrain** trên camera thật: dùng virtual camera ưu tiên cao nhất, chuyển mượt (Blend Time),
   `brain.shake(biênĐộ, giây)` rung camera, `vcam.moveToTop()`. Macro Shelf ▸ Camera ▸ VCam / Orbit (theo object đang chọn) / Brain.
 
+## Sprite (2D trong thế giới 3D)
+
+- **SpriteRenderer** (Macro Shelf ▸ Primitive ▸ Sprite, hoặc kéo ảnh .png từ Asset Browser thả vào Runtime view — thả lên một sprite
+  có sẵn thì đổi ảnh của nó): ảnh có kích thước = pixel / Pixels Per Unit, Color + Alpha, Flip X / Y, Billboard (None / Full /
+  Upright = chỉ xoay quanh trục Y), Lit (chịu ánh sáng) hay không, **sprite sheet** (Columns × Rows, Frame từ góc trên trái),
+  Sorting Order (sprite chồng nhau).
+- **SpriteAnimator**: chạy các frame From..To của sheet với FPS, Loop, Play On Start; `play(from, to)`, `stop()`.
+- Ảnh mẫu `Assets/Textures/GemSheet.png` (4 × 2 frame, tạo bằng `node scripts/gen-demo-textures.mjs`).
+
+## Scene mẫu Showcase
+
+`Assets/Scenes/Showcase.scn.json` gom các tính năng mới: sprite động, spline + vật chạy kèm vệt trail, line laser, cửa bản lề có
+motor, cột chạy clip animation (`Assets/Animations/PillarBob.anim.json`), navmesh + 3 agent đi lang thang (script `Wanderer.ts`),
+camera orbit (giữ chuột phải để xoay) qua VirtualCamera + CameraBrain. Build riêng: `node scripts/rs.mjs build examples/Demo
+--scenes Assets/Scenes/Showcase.scn.json` (26 file / 4,7 MB, bỏ particle / environment / model glTF / post…).
+
 ## Line / Trail Renderer
 
 - **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng

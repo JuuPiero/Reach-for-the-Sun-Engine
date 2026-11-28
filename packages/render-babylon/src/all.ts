@@ -17,5 +17,6 @@ import './post';
 import './shadows';
 import './debugLines';
 import './lines';
+import './sprites';
 import './picking';
 export * from './index';

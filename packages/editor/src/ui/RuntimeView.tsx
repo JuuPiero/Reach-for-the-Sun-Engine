@@ -317,6 +317,18 @@ export function RuntimeView() {
         if (m) m.model = path;
         go.transform.localPosition.copyFrom(point);
         editor.changed(true);
+      } else if (/\.(png|jpe?g|webp)$/i.test(path)) {
+        // an image onto an object with a SpriteRenderer sets its sprite, else it becomes a new sprite object
+        const target = backend.pick(e.clientX - r.left, e.clientY - r.top);
+        const sr = target?.getComponent<import('@rs/core').SpriteRenderer>('SpriteRenderer');
+        if (sr) editor.setField(sr, 'sprite', path, false);
+        else {
+          const go = editor.create('Empty');
+          go.name = path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
+          editor.addToSelection('SpriteRenderer', (c) => void Object.assign(c, { sprite: path }));
+          go.transform.localPosition.copyFrom(point.add(new Vector3(0, 0.5, 0)));
+          editor.changed(true);
+        }
       } else if (path.endsWith('.scn.json')) void editor.openScene(path);
     };
     canvas.addEventListener('dragover', onDragOver);

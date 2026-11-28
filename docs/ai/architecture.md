@@ -263,6 +263,15 @@ pose it had, adds shake noise. Virtual camera objects are moved to their compute
 - Hierarchies filters `ref:<id>` / `asset:<path>` (component fields, arrays, prefab path); `editor.findAssetReferences(path)` scans
   project JSON / scripts text.
 
+## 9h. Sprites (milestone 13)
+core components/sprite.ts (SpriteRenderer data, SpriteAnimator sets `frame`), render-babylon sprites.ts = a custom renderer
+(`RenderModules.custom.SpriteRenderer`): a double-sided unit plane under the object's node, scaled to the frame's pixel size / ppu
+once the shared base texture (one per path, nearest sampling, clamp) is loaded; each sprite has a texture *clone* (shared GPU image)
+for its frame UVs (`vOffset = 1 − (row + 1) / rows`); unlit = texture through emissive with a black diffuse; alpha blend with
+`alphaIndex = sortingOrder`; Babylon billboard modes (ALL = 7, Y = 2). Build module `sprites`.
+Rotation helper: core `lookRotation(dir)` (yaw / pitch, +Z forward) — Babylon's `Quaternion.FromLookDirectionLH` needs an orthogonal
+up vector and gave reversed cameras.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

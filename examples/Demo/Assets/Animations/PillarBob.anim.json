@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "kind": "AnimClip",
+  "length": 2,
+  "frameRate": 30,
+  "loop": true,
+  "curves": [
+    {
+      "path": "",
+      "property": "position.y",
+      "keys": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "interp": "smooth"
+    },
+    {
+      "path": "",
+      "property": "Mesh.color.b",
+      "keys": [
+        [
+          0,
+          0.6
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          0.6
+        ]
+      ],
+      "interp": "smooth"
+    }
+  ],
+  "events": []
+}

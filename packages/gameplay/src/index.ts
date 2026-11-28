@@ -1,6 +1,6 @@
 // @rs/gameplay — splines and camera rigs (scripts import them from '@rs/gameplay'). Components register themselves when the
 // module loads: the editor always loads it, game builds only when the build plan finds one of them (module `gameplay`).
-import { Application, Camera, Color3, Component, field, Gizmos, Input, Quaternion, Types, Vector3, type GameObject } from '@rs/core';
+import { Application, Camera, Color3, Component, field, Gizmos, Input, lookRotation, Quaternion, Types, Vector3, type GameObject } from '@rs/core';
 
 // ---- splines ---------------------------------------------------------------------------------------------------------------
 
@@ -135,7 +135,7 @@ export class SplineFollower extends Component {
     this.transform.position = sp.evaluate(t);
     if (this.orient) {
       const d = sp.tangent(t).scale(this._dir * Math.sign(this.speed || 1));
-      this.transform.rotation = Quaternion.FromLookDirectionLH(d, Vector3.Up());
+      this.transform.rotation = lookRotation(d);
     }
   }
 }
@@ -210,7 +210,7 @@ export class VirtualCamera extends Component {
     if (this.aim === 'LookAt' && look) {
       const at = look.transform.position.add(this.aimOffset);
       const dir = at.subtract(this._pos);
-      if (dir.lengthSquared() > 1e-8) Quaternion.FromLookDirectionLHToRef(dir.normalize(), Vector3.Up(), this._rot);
+      if (dir.lengthSquared() > 1e-8) lookRotation(dir, this._rot);
     } else this._rot.copyFrom(t.rotation);
     if (this.body !== 'Fixed') {
       // the virtual camera object shows where it is (editor / gizmos)

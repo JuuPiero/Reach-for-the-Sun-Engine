@@ -18,6 +18,7 @@ import type { Component, DebugLine, Environment, ParticleSystem } from '@rs/core
  *   particles.ts        ParticleSystem                environment.ts sky / fog / tone mapping (Environment)
  *   post.ts             bloom / FXAA pipeline         shadows.ts     shadow maps of directional / spot lights
  *   debugLines.ts       Debug.drawLine                picking.ts     ray picking (editor)
+ *   sprites.ts          SpriteRenderer (custom renderer)
  *   lines.ts            LineRenderer / TrailRenderer (custom renderers: RenderModules.custom[typeName])
  * The editor imports all of them (`all.ts`); game builds import only what the build plan found in the shipped content
  * (`virtual:rs/modules`, packages/runtime/vite/buildPlan.ts), so unused Babylon code never reaches the bundle.

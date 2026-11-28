@@ -17,6 +17,7 @@ export * from './components/render';
 export * from './components/environment';
 export * from './components/particles';
 export * from './components/lines';
+export * from './components/sprite';
 export * from './components/physics';
 export * from './MotionFsm';
 export * from './components/motion';

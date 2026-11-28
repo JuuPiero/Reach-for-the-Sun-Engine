@@ -38,6 +38,7 @@ Software WebGL (SwiftShader) runs ~25–40 FPS: wait for states, not fixed times
 | Navigation (read-only) | `evalfile|scripts/e2e/editor-nav.js` (1920×1080) on examples/Demo: shelf Surface, Inspector Bake button (undo label), navmesh gizmo, agent walks in play, undo chain; unit: `packages/navigation/tests/navigation.test.ts` (bake, path around a wall, sample / raycast, round trip, agent arrival, carving re-plan) |
 | Splines + camera rigs (read-only) | `evalfile|scripts/e2e/editor-gameplay.js` (1920×1080) on examples/Demo: shelf Spline + gizmo, SplineFollower in play, VCam + Brain drive the game camera, undo; unit: `packages/gameplay/tests/gameplay.test.ts` |
 | Milestone 12 (scratch copy) | `evalfile|scripts/e2e/editor-m12.js`: UserData undo / redo + file, references in scene (asset / object) and project; unit: `packages/core/tests/m12.test.ts` (tween sequences, coroutines) |
+| Sprites (read-only) | `evalfile|scripts/e2e/editor-sprites.js` (1920×1080) on examples/Demo: shelf Sprite, sheet size / frame UVs, billboard, animator in play, undo. The Showcase scene is rebuilt with `scripts/e2e/build-showcase.js` on a scratch copy (then copied into the Demo) and built with `--scenes Assets/Scenes/Showcase.scn.json` |
 | Skinned mesh (read-only) | `evalfile|scripts/e2e/editor-skinned.js` on examples/Demo: Tentacle.glb loads with a 4-bone skeleton, clips reported, edit preview + play move the bones, cross-fade |
 
 Stop the servers you start (kill only your PIDs) and delete scratch projects.
