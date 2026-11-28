@@ -96,8 +96,8 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] Asset inspectors: UserData, material preview, scene, prefab, script, texture, audio
 - [x] Project Settings (physics, layers, matrix, input), Build from the editor
 - [x] Gizmos API for scripts (`onDrawGizmos` / `onDrawGizmosSelected`) + built-in gizmos (joints, light ranges, audio distances, camera frustum)
-- [ ] Profiler window (frame timeline, markers)
-- [ ] Console: click a log to select its object, stack traces
+- [x] Profiler window (frame chart, sample tree, deep per component type, counters) + `Profiler.beginSample / endSample`
+- [x] Console: click a log to select its object, collapsible stack traces, collapse duplicates, search
 - [ ] Game view device simulator
 - [ ] AI agent bridge (MCP)
 - [ ] Hosted editor

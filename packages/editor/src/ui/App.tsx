@@ -12,6 +12,7 @@ import { ContextMenuHost, MenuBar, showContextMenu, type MenuItem } from './Menu
 import { RuntimeView, setGizmo } from './RuntimeView';
 import { ProjectSettingsWindow } from './ProjectSettings';
 import { AnimationWindow } from './AnimationWindow';
+import { ProfilerWindow } from './ProfilerWindow';
 
 const LAYOUT_KEY = 'rs.layout';
 type Layout = { left: number; right: number; bottom: number; preset?: string };
@@ -27,14 +28,18 @@ export function App() {
   useEditor('mode', 'dirty', 'scene', 'selection', 'gizmo', 'log');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [animOpen, setAnimOpen] = useState(false);
+  const [profOpen, setProfOpen] = useState(false);
   useEffect(() => {
     const open = () => setSettingsOpen(true);
     const anim = () => setAnimOpen(true);
+    const prof = () => setProfOpen((o) => !o);
+    window.addEventListener('rs:profiler-window', prof);
     window.addEventListener('rs:project-settings', open);
     window.addEventListener('rs:animation-window', anim);
     return () => {
       window.removeEventListener('rs:project-settings', open);
       window.removeEventListener('rs:animation-window', anim);
+      window.removeEventListener('rs:profiler-window', prof);
     };
   }, []);
   const [layout, setLayout] = useState<Layout>(() => {
@@ -72,6 +77,7 @@ export function App() {
       else if (ctrl && k === 'd') (e.preventDefault(), editor.duplicateSelection());
       else if (ctrl && k === 'g') (e.preventDefault(), editor.groupSelection());
       else if (ctrl && k === '6') (e.preventDefault(), window.dispatchEvent(new Event('rs:animation-window')));
+      else if (ctrl && k === '7') (e.preventDefault(), window.dispatchEvent(new Event('rs:profiler-window')));
       else if (ctrl && k === 'p') (e.preventDefault(), editor.mode === 'edit' ? editor.play() : editor.stop());
       else if (ctrl && e.shiftKey && k === 'n') (e.preventDefault(), editor.create('Empty'));
       else if (e.key === 'Delete' && editor.mode === 'edit' && !t?.closest('.rs-assets')) editor.deleteSelection();
@@ -159,6 +165,7 @@ export function App() {
         { label: 'Asset Browser', action: () => setBottomTab('assets') },
         { label: 'Console', action: () => setBottomTab('console') },
         { label: 'Animation', shortcut: 'Ctrl+6', action: () => setAnimOpen(true) },
+        { label: 'Profiler', shortcut: 'Ctrl+7', action: () => setProfOpen(true) },
         { label: 'Project Settings', action: () => setSettingsOpen(true) },
         { separator: true },
         { label: 'Layout', submenu: Object.keys(LAYOUTS).map((n) => check(n, layout.preset === n, () => setLayout({ ...LAYOUTS[n], preset: n }))) },
@@ -231,6 +238,7 @@ export function App() {
       <ContextMenuHost />
       {settingsOpen ? <ProjectSettingsWindow onClose={() => setSettingsOpen(false)} /> : null}
       {animOpen ? <AnimationWindow onClose={() => setAnimOpen(false)} /> : null}
+      {profOpen ? <ProfilerWindow onClose={() => setProfOpen(false)} /> : null}
     </div>
   );
 }
@@ -558,7 +566,10 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
   },
   {
     name: 'Profiler',
-    items: [{ label: 'Stats', icon: 'Chart', action: () => editor.setView({ stats: !editor.view.stats }), title: 'Performance overlay' }],
+    items: [
+      { label: 'Profiler', icon: 'Chart', action: () => window.dispatchEvent(new Event('rs:profiler-window')), title: 'Profiler window (Ctrl+7)' },
+      { label: 'Stats', icon: 'Grid', action: () => editor.setView({ stats: !editor.view.stats }), title: 'Performance overlay' },
+    ],
   },
   {
     name: 'Viewer',

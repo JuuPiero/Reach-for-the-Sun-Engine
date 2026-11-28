@@ -123,6 +123,16 @@ export class Player extends Behavior {
 - **UILayoutGroup**: xếp các con UI theo chiều dọc / ngang / lưới (Spacing, Padding, Child Alignment, Control Child Width /
   Height kéo giãn con, Cell Width / Height cho lưới), **Fit Content** = tự đổi cỡ theo nội dung (dùng cho Content của Scroll View).
 
+## Profiler và Console
+
+- **Profiler** (Windows ▸ Profiler, Ctrl+7, Macro Shelf ▸ Profiler): ghi từng frame khi cửa sổ mở (cả edit lẫn play): biểu đồ
+  cột theo frame (Scripts / Physics / Render / khác, vạch 60 / 30 fps), bấm một cột để dừng và xem frame đó: cây mẫu đo (ms, %
+  frame, số lần gọi) — Start, FixedUpdate, Physics, Update, Timers / Tweens, LateUpdate, Render; **Deep** = thời gian theo từng loại
+  component; bộ đếm (object, bước vật lý, mesh, tam giác). Script tự đo: `Profiler.beginSample('AI')` … `Profiler.endSample()`
+  (lồng nhau được, không tốn gì khi Profiler tắt — kể cả trong bản build).
+- **Console**: Collapse (gộp dòng trùng kèm số lần), ô tìm kiếm, lỗi nhiều dòng (stack) chỉ hiện dòng đầu — bấm mũi tên để mở,
+  bấm dòng nhắc tới object để chọn nó.
+
 ## Line / Trail Renderer
 
 - **LineRenderer**: đường gấp khúc qua danh sách **Positions** (cục bộ, hoặc toạ độ thế giới với Use World Space), Loop, độ rộng

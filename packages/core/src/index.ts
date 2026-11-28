@@ -2,6 +2,7 @@
 export * from './math';
 export * from './reflection';
 export * from './Debug';
+export * from './Profiler';
 export * from './Application';
 export * from './Input';
 export * from './GameObject';

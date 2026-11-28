@@ -1,4 +1,4 @@
-import { Application, Assets, Debug, Input, loadScene, SaveData, SceneManager, Screen, type Scene } from '@rs/core';
+import { Application, Assets, Debug, Input, loadScene, Profiler, SaveData, SceneManager, Screen, type Scene } from '@rs/core';
 import { BabylonBackend } from '@rs/render-babylon';
 import { initPhysics } from 'virtual:rs/physics';
 import { RuntimeModules, type UIOverlayLike } from './modules';
@@ -44,6 +44,7 @@ export class Player {
       this.raf = requestAnimationFrame(frame);
       const dt = (now - this.last) / 1000;
       this.last = now;
+      Profiler._beginFrame();
       const scene = this.scene;
       if (!scene) return;
       try {
@@ -51,9 +52,11 @@ export class Player {
       } catch (e) {
         Debug.error(e);
       }
+      if (Profiler.enabled) Profiler.beginSample('Render');
       this.backend.sync(scene);
       this.ui?.sync(scene);
       this.backend.render();
+      if (Profiler.enabled) Profiler.endSample();
       if (this.pending) void this.switchScene();
     };
     this.raf = requestAnimationFrame(frame);

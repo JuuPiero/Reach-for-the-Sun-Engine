@@ -227,6 +227,13 @@ parameters / states (renames follow into transitions / initial) / transitions / 
   (`laidOut` map; `allGameObjects` is parents-first) and may resize the parent (`fitContent`). Scroll views are `overflow: auto`
   elements (absolutely positioned children give the scroll extent); wheel events stop there.
 
+## 9d. Profiler (milestone 9)
+core `Profiler.ts`: off by default (`enabled`); hosts call `Profiler._beginFrame()` first thing every frame (Player, editor
+Runtime view) and wrap sync + render in a 'Render' sample; `Scene.step` wraps its phases (Start, FixedUpdate, Physics, Update,
+Timers / Tweens, LateUpdate) and with `deep` adds per component type times under the phase (`addTime(Types.nameOf(...), ms,
+phase)` via the step's `call` helper); `beginSample` / `endSample` nest under the open sample (a stack); `setCounter`. Frames go
+into a ring (`capacity`). Editor ProfilerWindow sets `enabled` while open and recording.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

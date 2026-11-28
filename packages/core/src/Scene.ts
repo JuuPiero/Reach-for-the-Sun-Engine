@@ -3,6 +3,8 @@ import { Debug } from './Debug';
 import { Behavior, Component, GameObject, _nextTransformFrame } from './GameObject';
 import { Input } from './Input';
 import { Physics } from './Physics';
+import { Profiler } from './Profiler';
+import { Types } from './reflection';
 import type { SceneTimer, Tween } from './Tween';
 
 /**
@@ -308,7 +310,20 @@ export class Scene {
     Application._tick(dt);
     Input._beginFrame();
     Debug._beginFrame();
+    const prof = Profiler.enabled;
+    const deep = prof && Profiler.deep;
     const runs = (c: Component) => c.enabled && !c.gameObject._destroyed && c.gameObject.activeInHierarchy;
+    /** One lifecycle call (exceptions to the Console; per component type timing when profiling deeply). */
+    const call = (c: Component, f: () => void, phase: string) => {
+      const t0 = deep ? performance.now() : 0;
+      try {
+        f.call(c);
+      } catch (e) {
+        Debug.exception(e, c);
+      }
+      if (deep) Profiler.addTime(Types.nameOf(c.constructor), performance.now() - t0, phase);
+    };
+    if (prof) Profiler.beginSample('Start');
     if (this._toStart.length) {
       const list = this._toStart.splice(0);
       for (const c of list) {
@@ -318,15 +333,10 @@ export class Scene {
           continue;
         }
         c._started = true;
-        if (c.start) {
-          try {
-            c.start();
-          } catch (e) {
-            Debug.exception(e, c);
-          }
-        }
+        if (c.start) call(c, c.start, 'Start');
       }
     }
+    if (prof) Profiler.endSample();
     // fixed-rate physics: fixedUpdate, then one simulation step (callbacks fire inside the provider's step)
     Physics._setActiveScene(this);
     const fdt = Physics.fixedDeltaTime;
@@ -335,29 +345,24 @@ export class Scene {
     while (this._physicsTime >= fdt && steps < Physics.maxSubSteps) {
       this._physicsTime -= fdt;
       steps++;
-      for (const g of this.allGameObjects())
-        for (const c of g.components)
-          if (c.fixedUpdate && c._started && runs(c)) {
-            try {
-              c.fixedUpdate();
-            } catch (e) {
-              Debug.exception(e, c);
-            }
-          }
+      if (prof) Profiler.beginSample('FixedUpdate');
+      for (const g of this.allGameObjects()) for (const c of g.components) if (c.fixedUpdate && c._started && runs(c)) call(c, c.fixedUpdate, 'FixedUpdate');
+      if (prof) {
+        Profiler.endSample();
+        Profiler.beginSample('Physics');
+      }
       Physics.provider?.step(this, fdt);
+      if (prof) Profiler.endSample();
     }
     if (steps === Physics.maxSubSteps) this._physicsTime = Math.min(this._physicsTime, fdt);
     Scene._mouseHook?.(this);
     const all = this.allGameObjects();
-    for (const g of all)
-      for (const c of g.components)
-        if (c.update && c._started && runs(c)) {
-          try {
-            c.update();
-          } catch (e) {
-            Debug.exception(e, c);
-          }
-        }
+    if (prof) Profiler.beginSample('Update');
+    for (const g of all) for (const c of g.components) if (c.update && c._started && runs(c)) call(c, c.update, 'Update');
+    if (prof) {
+      Profiler.endSample();
+      Profiler.beginSample('Timers / Tweens');
+    }
     // timers (Behavior.wait / invoke) and tweens, in play time
     this.time += Application.deltaTime;
     if (this._timers.length) {
@@ -387,16 +392,17 @@ export class Scene {
         }
       });
     }
-    for (const g of all)
-      for (const c of g.components)
-        if (c.lateUpdate && c._started && runs(c)) {
-          try {
-            c.lateUpdate();
-          } catch (e) {
-            Debug.exception(e, c);
-          }
-        }
+    if (prof) {
+      Profiler.endSample();
+      Profiler.beginSample('LateUpdate');
+    }
+    for (const g of all) for (const c of g.components) if (c.lateUpdate && c._started && runs(c)) call(c, c.lateUpdate, 'LateUpdate');
+    if (prof) Profiler.endSample();
     if (this._toDestroy.length) for (const g of this._toDestroy.splice(0)) this._remove(g);
+    if (prof) {
+      Profiler.setCounter('Objects', all.length);
+      Profiler.setCounter('Physics steps', steps);
+    }
     Input._endFrame();
     _nextTransformFrame();
   }

@@ -15,7 +15,7 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import { AmbientLight, Camera, CharacterController, Collider, DirectionalLight, Motion, PointLight, SpotLight, type GameObject } from '@rs/core';
 import { BabylonBackend } from '@rs/render-babylon';
 import { UIRenderer } from '../../../runtime/src/UIRenderer';
-import { Application, Assets, AudioEngine, Gizmos, Screen } from '@rs/core';
+import { Application, Assets, AudioEngine, Gizmos, Profiler, Screen } from '@rs/core';
 import { collectGizmos } from './gizmos';
 import { editor, type RenderMode } from '../editor/Editor';
 import { DT_ASSET } from './Hierarchies';
@@ -333,6 +333,7 @@ export function RuntimeView() {
       const now = performance.now();
       const dt = (now - last) / 1000;
       last = now;
+      Profiler._beginFrame();
       const scene = editor.scene;
       if (editor.mode === 'play') scene.step(dt);
       else {
@@ -357,6 +358,7 @@ export function RuntimeView() {
         const v = new Vector3((keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0), (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0));
         if (v.lengthSquared() > 0) cam.position.addInPlace(Vector3.TransformNormal(v, m).scale(speed * dt * (keys.has('ShiftLeft') ? 3 : 1)));
       }
+      if (Profiler.enabled) Profiler.beginSample('Render');
       // gizmos: built-in helpers + onDrawGizmos(Selected) of scripts (editor camera only)
       if (editorView && editor.view.icons) collectGizmos(scene, editor.selectedObjects);
       else Gizmos._clear();
@@ -481,6 +483,11 @@ export function RuntimeView() {
           outlined.add(m);
         }
       backend.render();
+      if (Profiler.enabled) {
+        Profiler.endSample();
+        Profiler.setCounter('Meshes', bscene.getActiveMeshes().length);
+        Profiler.setCounter('Triangles', bscene.getActiveIndices() / 3);
+      }
       if (wantShot) saveShot(canvas);
       ui.root.style.display = editor.view.ui || editor.mode !== 'edit' ? '' : 'none';
       ui.sync(scene);
