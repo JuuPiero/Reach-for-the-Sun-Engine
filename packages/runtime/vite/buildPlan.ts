@@ -37,6 +37,7 @@ export const MODULE_FILES: Record<string, string> = {
   lines: 'render-babylon/src/lines.ts',
   ui: 'runtime/src/ui.ts',
   navigation: 'navigation/src/index.ts',
+  gameplay: 'gameplay/src/index.ts',
 };
 /** Pseudo-module: Rapier (`virtual:rs/physics`). */
 export const PHYSICS_MODULE = 'physics';
@@ -67,6 +68,7 @@ export interface BuildPlan {
 }
 
 const SHAPES = ['Box', 'Sphere', 'Cylinder', 'Capsule', 'Plane', 'Ground', 'Torus'];
+const GAMEPLAY_TYPES = new Set(['Spline', 'SplineFollower', 'VirtualCamera', 'CameraBrain']);
 const UI_TYPES = new Set(['UIText', 'UIImage', 'UIPanel', 'UIButton', 'UISlider', 'UIToggle', 'UIInputField', 'UIDropdown', 'UIScrollView', 'UILayoutGroup']);
 const LIGHT_MODULES: Record<string, string> = { DirectionalLight: 'lights/directional', PointLight: 'lights/point', SpotLight: 'lights/spot', AmbientLight: 'lights/ambient' };
 const PHYSICS_TYPES = new Set(['Collider', 'RigidBody', 'CharacterController', 'Joint']);
@@ -75,6 +77,7 @@ const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(RigidBody|Collider|CharacterController|Physics|Joint)\b/, PHYSICS_MODULE],
   [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
   [/@rs\/navigation|\bNavMesh(Surface|Agent|Obstacle|Modifier)?\b/, 'navigation'],
+  [/@rs\/gameplay|\b(Spline|SplineFollower|VirtualCamera|CameraBrain)\b/, 'gameplay'],
   [/\bParticleSystem\b/, 'particles'],
   [/\bEnvironment\b/, 'environment'],
   [/\b(bloom|fxaa)\b/, 'post'],
@@ -165,6 +168,7 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
     if (type === 'ParticleSystem') need('particles', at);
     if (type === 'LineRenderer' || type === 'TrailRenderer') need('lines', at);
     if (type.startsWith('NavMesh')) need('navigation', at);
+    if (GAMEPLAY_TYPES.has(type)) need('gameplay', at);
     if (type === 'Environment') {
       need('environment', at);
       if (fields.bloom === true || fields.fxaa === true) need('post', `${at} (bloom / FXAA)`);

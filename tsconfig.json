@@ -19,6 +19,7 @@
       "@rs/physics": ["./packages/physics/src/index.ts"],
       "@rs/runtime": ["./packages/runtime/src/index.ts"],
       "@rs/navigation": ["./packages/navigation/src/index.ts"],
+      "@rs/gameplay": ["./packages/gameplay/src/index.ts"],
       "@rs/editor": ["./packages/editor/src/api.ts"]
     }
   },

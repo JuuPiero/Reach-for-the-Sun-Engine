@@ -82,6 +82,7 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
             '@rs/physics': pkg('physics'),
             '@rs/runtime': pkg('runtime'),
             '@rs/navigation': pkg('navigation'),
+            '@rs/gameplay': pkg('gameplay'),
             '@rs/editor': pkg('editor', 'api.ts'),
           },
           dedupe: ['@babylonjs/core', '@babylonjs/loaders', 'react', 'react-dom'],
@@ -214,7 +215,7 @@ function originOf(id: string, projectRoot: string): string {
   if (p.includes('/@babylonjs/core/')) return 'Babylon.js core';
   if (p.includes('/@babylonjs/loaders/')) return 'Babylon.js loaders (glTF)';
   if (p.includes('/@dimforge/rapier')) return 'Rapier physics (JS glue)';
-  const m = /\/packages\/(core|render-babylon|runtime|physics|navigation)\//.exec(p);
+  const m = /\/packages\/(core|render-babylon|runtime|physics|navigation|gameplay)\//.exec(p);
   if (m) return `RS Engine ${m[1]}`;
   if (p.toLowerCase().startsWith(projectRoot.replace(/\\/g, '/').toLowerCase())) return 'Project scripts';
   if (p.startsWith('\0')) return 'Generated';

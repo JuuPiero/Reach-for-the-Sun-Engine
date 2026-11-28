@@ -246,6 +246,14 @@ into a ring (`capacity`). Editor ProfilerWindow sets `enabled` while open and re
   main.tsx, builds through the plan's `navigation` module (component types `NavMesh*`, scripts naming them or importing the package).
 - Generic Inspector buttons: `TypeOptions.buttons: [{ label, method }]` (one undo step, edit mode only).
 
+## 9f. Splines and camera rigs (milestone 11, packages/gameplay = @rs/gameplay)
+Same wiring as navigation (alias, editor import, build module `gameplay` for types Spline / SplineFollower / VirtualCamera /
+CameraBrain or scripts naming them). Spline: Babylon `Vector3.CatmullRom` per segment (ends clamp the neighbours, so end segments
+are not uniform), arc-length table cached by a signature of points + world matrix. VirtualCamera keeps a static list; CameraBrain
+(lateUpdate) evaluates every active virtual camera (damping = exponential toward the wanted position, aim via
+`Quaternion.FromLookDirectionLH`), takes the highest priority, smoothstep-blends position / rotation / fov over `blendTime` from the
+pose it had, adds shake noise. Virtual camera objects are moved to their computed pose (visible in the editor while playing).
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`
