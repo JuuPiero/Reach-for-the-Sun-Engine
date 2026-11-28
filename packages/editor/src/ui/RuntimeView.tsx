@@ -30,6 +30,7 @@ export function RuntimeView() {
   useEditor('mode', 'gizmo', 'selection');
   const host = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const [stats, setStats] = useState<ViewStats | null>(null);
   const [view, setView] = useState<'auto' | 'editor' | 'game'>('auto');
   const viewRef = useRef(view);
@@ -44,7 +45,7 @@ export function RuntimeView() {
     const bscene = backend.scene;
     editor.gameElement = canvas;
     // ---- in-game UI overlay: buttons work in play mode, clicks select UI objects while editing
-    const ui = new UIRenderer(host.current!, {
+    const ui = new UIRenderer(stage.current!, {
       interactive: () => editor.mode === 'play',
       onPick: (go, additive) => editor.select([go.id], additive),
       isSelected: (go) => editor.mode === 'edit' && editor.selection.includes(go.id),
@@ -529,14 +530,36 @@ export function RuntimeView() {
         updAcc = rndAcc = 0;
       } else if (statT > 0.5) statT = 0;
     });
-    const ro = new ResizeObserver(() => {
+    // the stage (canvas + in-game UI) fills the view, or the largest rectangle of the chosen aspect (letterboxed)
+    let lastAspect = '';
+    const layoutStage = () => {
+      const h = host.current!;
+      const st = stage.current!;
+      const preset = ASPECTS.find((a) => a.id === editor.view.aspect);
+      const W = h.clientWidth;
+      const H = h.clientHeight;
+      let w = W;
+      let hh = H;
+      if (preset && preset.ratio > 0) {
+        if (W / H > preset.ratio) w = Math.round(H * preset.ratio);
+        else hh = Math.round(W / preset.ratio);
+      }
+      Object.assign(st.style, { width: `${w}px`, height: `${hh}px`, left: `${Math.round((W - w) / 2)}px`, top: `${Math.round((H - hh) / 2)}px` });
       backend.resize();
       updateScreen();
+    };
+    const ro = new ResizeObserver(layoutStage);
+    const offAspect = editor.on('gizmo', () => {
+      if (editor.view.aspect !== lastAspect) {
+        lastAspect = editor.view.aspect;
+        layoutStage();
+      }
     });
     ro.observe(host.current!);
     (window as unknown as { __rsView: unknown }).__rsView = { backend, cam, gizmos };
     return () => {
       ro.disconnect();
+      offAspect();
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -572,6 +595,13 @@ export function RuntimeView() {
           <option value="bounds">Bounding Boxes</option>
           <option value="nopost">No Post Effects</option>
         </select>
+        <select className="rs-view-select" value={vo.aspect} onChange={(e) => editor.setView({ aspect: e.target.value })} title="Game view size: free, an aspect ratio or a device">
+          {ASPECTS.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
         <span className="rs-sep" />
         {tool(editor.gizmo === 'move', 'Move (W)', () => setGizmo('move'), <Icons.Move size={14} />)}
         {tool(editor.gizmo === 'rotate', 'Rotate (E)', () => setGizmo('rotate'), <Icons.Rotate size={14} />)}
@@ -597,14 +627,29 @@ export function RuntimeView() {
         {tool(vo.muted, vo.muted ? 'Unmute' : 'Mute game audio', () => editor.setView({ muted: !vo.muted }), vo.muted ? <Icons.Mute size={14} /> : <Icons.Speaker size={14} />)}
         {tool(maximized, 'Maximize the view', () => setMaximized(!maximized), <Icons.Fullscreen size={14} />)}
       </div>
-      <div className="rs-view-host" ref={host}>
-        <canvas ref={canvasRef} className="rs-view-canvas" tabIndex={0} data-focus-key="F" onKeyDown={(e) => e.code === 'KeyF' && !e.ctrlKey && focusRef.current()} />
+      <div className={`rs-view-host${vo.aspect !== 'free' ? ' letterbox' : ''}`} ref={host}>
+        <div className="rs-view-stage" ref={stage}>
+          <canvas ref={canvasRef} className="rs-view-canvas" tabIndex={0} data-focus-key="F" onKeyDown={(e) => e.code === 'KeyF' && !e.ctrlKey && focusRef.current()} />
+        </div>
         {vo.stats && stats ? <StatsOverlay s={stats} /> : null}
         {editor.mode !== 'edit' ? <div className="rs-play-frame" /> : null}
       </div>
     </div>
   );
 }
+
+/** Game view presets (aspect = width / height, 0 = free). Devices use their CSS-pixel aspect in portrait / landscape. */
+const ASPECTS: { id: string; label: string; ratio: number }[] = [
+  { id: 'free', label: 'Free Aspect', ratio: 0 },
+  { id: '16:9', label: '16:9 Landscape', ratio: 16 / 9 },
+  { id: '9:16', label: '9:16 Portrait', ratio: 9 / 16 },
+  { id: '4:3', label: '4:3', ratio: 4 / 3 },
+  { id: '1:1', label: '1:1', ratio: 1 },
+  { id: 'phone-p', label: 'Phone 390×844', ratio: 390 / 844 },
+  { id: 'phone-l', label: 'Phone 844×390', ratio: 844 / 390 },
+  { id: 'tablet-p', label: 'Tablet 820×1180', ratio: 820 / 1180 },
+  { id: 'tablet-l', label: 'Tablet 1180×820', ratio: 1180 / 820 },
+];
 
 interface ViewStats {
   fps: number;

@@ -25,7 +25,8 @@ export async function main(argv: string[], engineRoot: string): Promise<void> {
       const root = projectArg(args);
       const t0 = Date.now();
       const scenes = option(args, '--scenes')?.split(',').map((s) => s.trim()).filter(Boolean);
-      const r = await buildGame(root, engineRoot, { scenes });
+      const target = option(args, '--target') === 'playable' ? 'playable' : 'web';
+      const r = await buildGame(root, engineRoot, { scenes, target });
       const total = r.files.reduce((n, f) => n + f.bytes, 0);
       const code = r.files.filter((f) => f.file.endsWith('.js')).reduce((n, f) => n + f.bytes, 0);
       console.log(`Built ${readProject(root).name} → ${r.outDir} in ${Date.now() - t0} ms`);

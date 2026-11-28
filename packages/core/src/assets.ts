@@ -29,7 +29,11 @@ export const ASSET_EXT = {
 
 export const Assets = {
   baseUrl: '',
+  /** Optional path → URL resolver tried first (single-file playable builds: blob URLs of embedded files). */
+  resolver: null as ((path: string) => string | null) | null,
   url(path: string): string {
+    const r = Assets.resolver?.(path);
+    if (r) return r;
     return Assets.baseUrl + path.split('/').map(encodeURIComponent).join('/');
   },
 

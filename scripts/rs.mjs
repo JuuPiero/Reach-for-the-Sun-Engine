@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RS Engine CLI:
 //   node scripts/rs.mjs editor <project> [--port 5180]   web editor (RS_PORT, RS_NO_OPEN=1)
-//   node scripts/rs.mjs build <project> [--scenes a,b] [--verbose]   game build → <project>/Build/Web (+ Build/build-report.txt)
+//   node scripts/rs.mjs build <project> [--target web|playable] [--scenes a,b] [--verbose]   → <project>/Build/Web or Build/Playable/<Name>.html (+ report)
 //   node scripts/rs.mjs create <dir> [--from examples/Demo]
 // The Node side (packages/runtime/vite/cli.ts) is bundled with esbuild on each run (TypeScript, deps external).
 import path from 'node:path';

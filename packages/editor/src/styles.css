@@ -662,3 +662,8 @@ input:focus, select:focus, textarea:focus { border-color: #1c97ea; box-shadow: n
 .rs-log-count { margin-left: auto; padding: 0 6px; border-radius: 8px; background: #3a3a3e; color: #ddd; font-size: 10px; }
 .rs-comp-buttons { display: flex; gap: 6px; padding: 4px 10px 6px; justify-content: flex-end; }
 .rs-comp-buttons .rs-btn { min-width: 80px; }
+
+/* game view aspect presets: the stage (canvas + UI) is letterboxed inside the view */
+.rs-view-stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.rs-view-host.letterbox { background: repeating-linear-gradient(45deg, #161618 0 10px, #1b1b1e 10px 20px); }
+.rs-view-host.letterbox .rs-view-stage { box-shadow: 0 0 0 1px #3a3a3f; }

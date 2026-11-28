@@ -232,7 +232,8 @@ camera orbit (giữ chuột phải để xoay) qua VirtualCamera + CameraBrain. 
   để nhanh), chuột giữa để kéo ngang, lăn chuột để tiến / lùi, Alt + chuột trái để xoay quanh, F để nhìn vào object đang chọn.
   Click để chọn (Ctrl / Shift để chọn thêm), gizmo Move / Rotate / Scale (W / E / R), Local / Global, lưới, viền cam cho object
   đang chọn, icon cho đèn / camera. Thả prefab / model `.glb` từ AssetBrowser vào view để đặt tại điểm chuột.
-  View: Default (edit = camera editor, play = camera game) / Editor Camera / Game Camera. **Rendering**: Default / Wireframe /
+  View: Default (edit = camera editor, play = camera game) / Editor Camera / Game Camera. Ô **tỉ lệ / thiết bị** (Free Aspect,
+  16:9, 9:16, 4:3, 1:1, Phone 390×844 dọc / ngang, Tablet…): khung game (canvas + UI) được thu về đúng tỉ lệ, viền sọc xung quanh. **Rendering**: Default / Wireframe /
   Points / Bounding Boxes / No Post Effects. Thanh công cụ còn có Snap (0,5 m / 15°), icon đèn & camera, collider, UI, chụp ảnh
   view (PNG), **bảng hiệu năng** góc trên trái (FPS, thời gian frame / update / render kèm thanh, số object / mesh / tam giác /
   hạt / xương, bộ nhớ), tắt tiếng, phóng to view.
@@ -403,6 +404,13 @@ chạm), Input (actions). Thay đổi áp dụng ngay trong editor; **Save** ghi
 
 Ví dụ trên máy dev: Demo đầy đủ 305 file / 7,96 MB → 207 file / 7,28 MB (bỏ WGSL + loader thừa, Land.wav không dùng); một scene
 chỉ có camera + đèn + hộp: 9 file / 1,22 MB (không Rapier, không loader glTF, không particle / UI / bóng đổ).
+
+### Playable (một file HTML)
+
+`node scripts/rs.mjs build <project> --target playable [--scenes ...]` → `Build/Playable/<Tên>.html`: toàn bộ game trong **một file**
+(JS gộp một khối, mọi asset được ship nhúng base64 → blob URL lúc chạy, WASM của Rapier nằm sẵn trong JS) — mở trực tiếp bằng
+`file://`, gửi cho mạng quảng cáo playable. Vẫn áp dụng việc bỏ thứ không dùng (Showcase: 5,7 MB vì có vật lý; scene không vật lý
+~1,5 MB).
 
 ## Giữ object khi đổi scene
 

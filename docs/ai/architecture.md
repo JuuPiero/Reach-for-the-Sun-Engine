@@ -44,6 +44,13 @@ the clear colour). Entries not seen in a sync are disposed. `pick(x, y)` maps Ba
 - `vite/build.ts` `gameBuildConfig` / `buildGame` → `<project>/Build/Web` + `Build/build-report.txt`; `vite/cli.ts` = commands of
   `scripts/rs.mjs` (`build --scenes a,b --verbose`, env `RS_SCENES`).
 
+### Playable target
+`buildGame(..., { target: 'playable' })` → Vite with `inlineDynamicImports` (one JS), no module preload, Rapier's compat build kept as
+is (the WASM-to-file transform is skipped), then `foldPlayable`: the module script and CSS inlined into index.html, every plan file
+embedded as `window.__RS_ASSETS = { path: [mime, base64] }` (main.ts turns them into blob URLs and installs `Assets.resolver`), all
+other output deleted → `Build/Playable/<Name>.html`. Works from `file://`.
+Editor Runtime view: `editor.view.aspect` presets letterbox the *stage* (canvas + UI overlay root) inside the view host.
+
 ### 3a. Build stripping (`vite/buildPlan.ts`)
 `makeBuildPlan(root, { scenes })` walks from the Build Settings scenes (`build.scenes`, default `startScene`) + `build.include`
 (exact files, `Folder/` prefixes, `*` patterns): JSON files → every `Assets/...` string + component `{ type, fields }` objects

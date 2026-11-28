@@ -98,7 +98,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] Gizmos API for scripts (`onDrawGizmos` / `onDrawGizmosSelected`) + built-in gizmos (joints, light ranges, audio distances, camera frustum)
 - [x] Profiler window (frame chart, sample tree, deep per component type, counters) + `Profiler.beginSample / endSample`
 - [x] Console: click a log to select its object, collapsible stack traces, collapse duplicates, search
-- [ ] Game view device simulator
+- [~] Game view aspect / device presets (letterboxed stage); no device frames / safe areas / DPR simulation
 - [ ] AI agent bridge (MCP)
 - [ ] Hosted editor
 
@@ -106,5 +106,5 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 - [x] Web build, Rapier WASM as a file
 - [x] Build stripping by reference + optional engine modules + build report (docs/ai/architecture.md §3a)
 - [ ] Engine class tree-shaking inside @rs/core (pure class wrappers like PiaEngine's engineTreeShake.ts; core is ~105 KB)
-- [ ] Playable-ad single-HTML target, other build targets from packages
+- [x] Playable single-HTML target (`--target playable`); [ ] build targets from packages
 - [ ] Texture / model compression in builds

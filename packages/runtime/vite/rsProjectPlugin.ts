@@ -24,6 +24,8 @@ export interface RsProjectPluginOptions {
   engineRoot: string;
   /** 'editor' = the editor's dev server, 'game' = building a game. */
   mode: 'editor' | 'game';
+  /** Game build target: 'web' (files) or 'playable' (one HTML file: no emitted WASM). */
+  target?: 'web' | 'playable';
   /** Game builds: what ships (buildPlan.ts). Without one, everything ships. */
   plan?: BuildPlan;
   /** Filled by game builds: minified code bytes by origin (Babylon core, Rapier, engine, scripts...). */
@@ -126,7 +128,7 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
       if (opts.mode !== 'game') return null;
       const file = id.split('?')[0].replace(/\\/g, '/');
       if (file.includes('/@babylonjs/core/')) return stripBabylonLazyChunks(code, file, opts.plan);
-      if (!/rapier3d-compat\/dist\/rapier\.mjs$/.test(file)) return null;
+      if (opts.target === 'playable' || !/rapier3d-compat\/dist\/rapier\.mjs$/.test(file)) return null;
       // `x.toByteArray("<base64>").buffer` → the emitted file's URL (wasm-bindgen fetches a URL string)
       const m = /(\w+)\.toByteArray\("([A-Za-z0-9+/=]{1000,})"\)(\.buffer)?/.exec(code);
       if (!m) {

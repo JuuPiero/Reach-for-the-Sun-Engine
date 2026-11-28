@@ -40,6 +40,7 @@ Software WebGL (SwiftShader) runs ~25–40 FPS: wait for states, not fixed times
 | Milestone 12 (scratch copy) | `evalfile|scripts/e2e/editor-m12.js`: UserData undo / redo + file, references in scene (asset / object) and project; unit: `packages/core/tests/m12.test.ts` (tween sequences, coroutines) |
 | Sprites (read-only) | `evalfile|scripts/e2e/editor-sprites.js` (1920×1080) on examples/Demo: shelf Sprite, sheet size / frame UVs, billboard, animator in play, undo. The Showcase scene is rebuilt with `scripts/e2e/build-showcase.js` on a scratch copy (then copied into the Demo) and built with `--scenes Assets/Scenes/Showcase.scn.json` |
 | Graphics (scratch copy) | `evalfile|scripts/e2e/editor-graphics.js` (1920×1080): Camera ▸ Monitor (asset written), render target renders + pixels, screen material, runtime Texture2D on a sprite (same GPU texture after apply) and a UI image; unit: `packages/core/tests/graphics.test.ts`; stripped build of a monitor scene ships `graphics` only |
+| Playable build | `node scripts/rs.mjs build <scratch copy> --target playable --scenes Assets/Scenes/Showcase.scn.json`, open `file:///…/Build/Playable/Demo.html` with the driver (`RS_E2E_WAITUNTIL=load`): scene runs (sprites animate, clip plays, agents walk) |
 | Skinned mesh (read-only) | `evalfile|scripts/e2e/editor-skinned.js` on examples/Demo: Tentacle.glb loads with a 4-bone skeleton, clips reported, edit preview + play move the bones, cross-fade |
 
 Stop the servers you start (kill only your PIDs) and delete scratch projects.

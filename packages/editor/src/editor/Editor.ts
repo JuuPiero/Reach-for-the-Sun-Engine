@@ -100,10 +100,12 @@ export interface ViewOptions {
   snap: number;
   /** Hierarchies refresh interval while playing (ms). */
   hierarchyInterval: number;
+  /** Game view aspect / device preset ('free' = fill the view). */
+  aspect: string;
 }
 const VIEW_KEY = 'rs.view';
 function loadViewOptions(): ViewOptions {
-  const d: ViewOptions = { grid: true, colliders: false, ui: true, render: 'default', stats: true, icons: true, muted: false, snap: 0, hierarchyInterval: 500 };
+  const d: ViewOptions = { grid: true, colliders: false, ui: true, render: 'default', stats: true, icons: true, muted: false, snap: 0, hierarchyInterval: 500, aspect: 'free' };
   try {
     return { ...d, ...(JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as Partial<ViewOptions>) };
   } catch {

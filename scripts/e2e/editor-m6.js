@@ -61,7 +61,8 @@
       clicked++;
     }
   }
-  const ball = E.scene.find('Ball');
+  // a static collider (a dynamic one may roll between computing the point and the click)
+  const ball = E.scene.find('Ramp');
   const k = ball.addComponent(Clicky);
   k._started = true;
   const cam = C.Camera.main;
