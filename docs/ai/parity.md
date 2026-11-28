@@ -7,7 +7,7 @@ Legend: `[x]` done, `[~]` partial (what is missing is said), `[ ]` missing. Keep
 ## Core / scripting
 - [x] GameObject / Component / Transform, Folders, update / draw flags, tags, layers (16)
 - [x] Behavior lifecycle: awake / start / update / lateUpdate / fixedUpdate / onDestroy, exceptions to the Console
-- [~] onEnable / onDisable callbacks (enabled flag exists, no callbacks)
+- [~] onEnable / onDisable for component `enabled` changes, awake and destruction (not for object / folder activation)
 - [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges
 - [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
 - [~] Inspector buttons (`TypeOptions.buttons`, `@button` on script methods), `visibleIf` / headers; no groups / custom drawers / custom inspectors yet

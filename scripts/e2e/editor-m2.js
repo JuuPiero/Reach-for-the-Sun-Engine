@@ -32,7 +32,7 @@
   const fsm = window.__rsCore?.Assets ?? null;
   void fsm;
   // edit: rename state Walk → Stroll through the editor API, transitions follow
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const d = core.Assets.getFsm('Assets/Motions/Robot.fsm.json');
   await E.saveFsm('Assets/Motions/Robot.fsm.json', { ...d, states: d.states.map((s) => (s.name === 'Walk' ? { ...s, speed: 1.2 } : s)) });
   const saved = await until(async () => (await (await fetch('/project/Assets/Motions/Robot.fsm.json', { cache: 'no-cache' })).json()).states.find((s) => s.name === 'Walk').speed === 1.2);

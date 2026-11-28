@@ -304,6 +304,11 @@ other components (axis messages only on value changes).
   `api.exportPackage / importPackage`, `editor.exportPackage(paths)` (download) / `importPackage(blob)` (dry run → confirm overwrite).
 - reflection `@button(label?)` method decorator + `getButtons(ctor)` (TypeOptions.buttons first); the Inspector draws them.
 
+## 9l. onEnable / onDisable (milestone 19)
+`Component.enabled` is an accessor over `_enabled` (never serialized as a field: RESERVED): in play mode, after awake, a change calls
+onEnable / onDisable. `Scene._awake` calls onEnable after awake when enabled; component removal, object destruction and `Scene.end`
+call onDisable (when enabled) before onDestroy. Object activation (update / draw flags, folders) does not call them.
+
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;
 scene files write only the link (`serializeScene`), editor snapshots write the content inline with `loaded: true`

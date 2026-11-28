@@ -15,7 +15,7 @@
     }
     return false;
   };
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const readFile = async (p) => (await fetch(`/project/${p}`, { cache: 'no-cache' })).json();
   const PF = 'Assets/Prefabs/Coin.pfb.json';
 

@@ -26,7 +26,8 @@ texture `.png/.jpg`). Mọi tham chiếu tới asset đều là **đường dẫ
   tiling, emissive, specular, đổ bóng / nhận bóng), Camera (FOV, near / far, màu nền, Main), DirectionalLight (có bóng),
   PointLight, SpotLight, AmbientLight (ánh sáng bầu trời / mặt đất).
 - **Script** (`Assets/**/*.ts`): mỗi class export kế thừa `Behavior` thành một component (menu Add Component ▸ Scripts).
-  Vòng đời: `awake` (khi tạo) → `start` (trước update đầu tiên) → `update` → `lateUpdate` mỗi frame → `onDestroy`.
+  Vòng đời: `awake` (khi tạo) → `onEnable` → `start` (trước update đầu tiên) → `update` → `lateUpdate` mỗi frame → `onDisable` →
+  `onDestroy`; bật / tắt `enabled` khi đang chơi gọi `onEnable` / `onDisable`.
   Field public kiểu số / chuỗi / bool / `Vector3` / `Color3` tự hiện trong Inspector và được lưu; `@field({...})` thêm thông tin
   (khoảng giá trị, enum, header, tham chiếu `userdata` / `prefab` / `gameobject` / `asset`).
 

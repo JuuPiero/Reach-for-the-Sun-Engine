@@ -213,7 +213,14 @@ export class Scene {
   private _remove(go: GameObject): void {
     for (const d of [...go.selfAndDescendants()].reverse()) {
       if (this.playing)
-        for (const c of d.components)
+        for (const c of d.components) {
+          if (c._awoken && c.enabled && c.onDisable) {
+            try {
+              c.onDisable();
+            } catch (e) {
+              Debug.exception(e, c);
+            }
+          }
           if (c._awoken && c.onDestroy) {
             try {
               c.onDestroy();
@@ -221,6 +228,7 @@ export class Scene {
               Debug.exception(e, c);
             }
           }
+        }
       d._destroyed = true;
     }
     if (go.parent) go.transform.setParent(null);
@@ -237,6 +245,13 @@ export class Scene {
   }
   /** @internal */
   _componentRemoved(c: Component): void {
+    if (this.playing && c._awoken && c.enabled && c.onDisable) {
+      try {
+        c.onDisable();
+      } catch (e) {
+        Debug.exception(e, c);
+      }
+    }
     if (this.playing && c._awoken && c.onDestroy) {
       try {
         c.onDestroy();
@@ -254,6 +269,13 @@ export class Scene {
     if (c.awake) {
       try {
         c.awake();
+      } catch (e) {
+        Debug.exception(e, c);
+      }
+    }
+    if (c.enabled && c.onEnable) {
+      try {
+        c.onEnable();
       } catch (e) {
         Debug.exception(e, c);
       }
@@ -284,7 +306,14 @@ export class Scene {
   end(): void {
     if (!this.playing) return;
     for (const g of this.allGameObjects())
-      for (const c of g.components)
+      for (const c of g.components) {
+        if (c._awoken && c.enabled && c.onDisable) {
+          try {
+            c.onDisable();
+          } catch (e) {
+            Debug.exception(e, c);
+          }
+        }
         if (c._awoken && c.onDestroy) {
           try {
             c.onDestroy();
@@ -292,6 +321,7 @@ export class Scene {
             Debug.exception(e, c);
           }
         }
+      }
     this.playing = false;
     Debug._clearLines();
     this._toStart.length = 0;

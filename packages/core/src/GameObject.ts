@@ -1,4 +1,5 @@
 import { Matrix, Quaternion, Vector3, eulerDegFromQuat, quatFromEulerDeg } from './math';
+import { Debug } from './Debug';
 import { Types } from './reflection';
 import type { Folder, Scene } from './Scene';
 
@@ -143,8 +144,24 @@ export class Transform {
 export abstract class Component {
   /** Owner (set when added). */
   gameObject!: GameObject;
-  /** Disabled components don't update (renderers don't draw). */
-  enabled = true;
+  /** @internal */ _enabled = true;
+  /** Disabled components don't update (renderers don't draw). In play mode, turning it on / off calls onEnable / onDisable. */
+  get enabled(): boolean {
+    return this._enabled;
+  }
+  set enabled(v: boolean) {
+    if (v === this._enabled) return;
+    this._enabled = v;
+    if (!this._awoken || !this.gameObject?.scene?.playing) return;
+    const f = v ? this.onEnable : this.onDisable;
+    if (typeof f === 'function') {
+      try {
+        f.call(this);
+      } catch (e) {
+        Debug.exception(e, this);
+      }
+    }
+  }
   /** @internal */ _started = false;
   /** @internal */ _awoken = false;
 
@@ -239,6 +256,9 @@ export abstract class Component {
   onTriggerExit?(other: GameObject): void;
   /** Edit mode too: called when a field changed in the Inspector. */
   onValidate?(): void;
+  /** Play mode: after awake (when enabled) and whenever `enabled` turns on; onDisable when it turns off or before onDestroy. */
+  onEnable?(): void;
+  onDisable?(): void;
   /** Mouse over the object's collider (play mode, through Camera.main; see MouseEvents.ts). */
   onMouseEnter?(): void;
   onMouseOver?(): void;

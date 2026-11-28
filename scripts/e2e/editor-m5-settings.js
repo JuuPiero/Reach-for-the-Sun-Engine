@@ -15,7 +15,7 @@
     }
     return false;
   };
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const mouse = (el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
   const setInput = async (el, v) => {
     el.focus();

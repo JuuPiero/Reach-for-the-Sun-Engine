@@ -15,7 +15,7 @@
     }
     return false;
   };
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const canvas = document.querySelector('.rs-view-canvas');
   const elOf = (name) => {
     const go = E.scene.find(name);

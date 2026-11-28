@@ -98,3 +98,41 @@ test('@button: script methods become Inspector buttons (after TypeOptions.button
   Types.register(Tool, 'ButtonTool', 'component', { buttons: [{ label: 'Bake', method: 'bake' }] });
   assert.deepEqual(getButtons(Tool).map((b) => `${b.label}:${b.method}`), ['Bake:bake', 'Reset All:resetAll', 'Rebuild Mesh:rebuildMesh']);
 });
+
+test('onEnable / onDisable: after awake, on enabled changes in play, before onDestroy and when play ends', async () => {
+  const log: string[] = [];
+  class Life extends Behavior {
+    awake() {
+      log.push('awake');
+    }
+    onEnable() {
+      log.push('enable');
+    }
+    onDisable() {
+      log.push('disable');
+    }
+    onDestroy() {
+      log.push('destroy');
+    }
+  }
+  const scene = new Scene('life');
+  const go = new GameObject('g');
+  const c = go.addComponent(Life);
+  c.enabled = false; // edit mode: no callbacks
+  c.enabled = true;
+  scene.add(go);
+  Application._reset();
+  scene.begin();
+  c.enabled = false;
+  c.enabled = false;
+  c.enabled = true;
+  scene.destroy(go);
+  scene.step(1 / 60);
+  assert.deepEqual(log, ['awake', 'enable', 'disable', 'enable', 'disable', 'destroy']);
+  const go2 = new GameObject('h');
+  scene.add(go2);
+  go2.addComponent(Life);
+  log.length = 0;
+  scene.end();
+  assert.deepEqual(log, ['disable', 'destroy']);
+});

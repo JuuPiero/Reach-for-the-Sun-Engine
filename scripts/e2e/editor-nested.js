@@ -5,7 +5,7 @@
   const out = [];
   const check = (name, ok, extra) => out.push(`${ok ? 'PASS' : 'FAIL'} ${name}${extra !== undefined ? ` (${JSON.stringify(extra)})` : ''}`);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const readFile = async (p) => (await fetch(`/project/${p}`, { cache: 'no-cache' })).json();
   const COIN = 'Assets/Prefabs/Coin.pfb.json';
 

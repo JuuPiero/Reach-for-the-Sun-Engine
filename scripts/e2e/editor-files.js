@@ -28,7 +28,7 @@
   E.select([30]);
   await wait(200);
   const labels = [...document.querySelectorAll('.rs-inspector .rs-field > label')].map((l) => l.textContent);
-  check('inspector shows transform + Mesh + Rotator fields', ['Position', 'LocalScale', 'Shape', 'Color', 'Speed', 'Bob Height'].every((x) => labels.includes(x)), labels.slice(0, 12));
+  check('inspector shows transform + Mesh + Rotator fields', ['Position', 'LocalScale', 'Shape', 'Material', 'Speed', 'Bob Height'].every((x) => labels.includes(x)), labels.slice(0, 12));
   // new script → registered after the live reload
   const before = E.logs.length;
   const sp2 = await E.createScript('Assets/Scripts', 'Mover');

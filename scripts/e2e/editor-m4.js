@@ -16,7 +16,7 @@
     }
     return false;
   };
-  const core = await import('/@id/@rs/core');
+  const core = window.__rsCore ?? (await import('/@id/@rs/core'));
   const bs = V.backend.scene;
   // materials
   const ground = E.scene.find('Ground');
