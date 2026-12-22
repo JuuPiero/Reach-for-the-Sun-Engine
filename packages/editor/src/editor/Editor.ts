@@ -1036,8 +1036,8 @@ export class ${finalName} extends Behavior {
   start(): void {}
 
   update(): void {
-    // this.transform.rotate(0, this.speed * 90 * Application.deltaTime, 0);
-    void Application.deltaTime;
+    // this.Transform.rotate(0, this.speed * 90 * Application.DeltaTime, 0);
+    void Application.DeltaTime;
   }
 }
 `;

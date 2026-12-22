@@ -11,6 +11,7 @@ packages (netcode, ECS, Spine, visual scripting).
 
 ## Core / scripting
 - [x] GameObject / Component / Transform, Folders, update / draw flags, tags, layers (16)
+- [x] RE-style scripting names (PascalCase properties, camelCase methods, legacy aliases kept): docs/ai/naming.md
 - [x] Behavior lifecycle: awake / start / update / lateUpdate / fixedUpdate / onDestroy, exceptions to the Console
 - [~] onEnable / onDisable for component `enabled` changes, awake and destruction (not for object / folder activation)
 - [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges

@@ -1,4 +1,7 @@
-/** Frame time of play mode (RE's via.Application: DeltaTime, UpTime, FrameCount). */
+/**
+ * Frame time of play mode (RE-style names: DeltaTime, UpTime, FrameCount, TimeScale; the camelCase fields are the legacy
+ * aliases and the storage — docs/ai/naming.md).
+ */
 export const Application = {
   /** Seconds since the previous frame × timeScale (clamped to 0.1 s). */
   deltaTime: 0,
@@ -8,6 +11,25 @@ export const Application = {
   time: 0,
   frameCount: 0,
   timeScale: 1,
+  get DeltaTime(): number {
+    return this.deltaTime;
+  },
+  get UnscaledDeltaTime(): number {
+    return this.unscaledDeltaTime;
+  },
+  /** Seconds of play (scaled). */
+  get UpTime(): number {
+    return this.time;
+  },
+  get FrameCount(): number {
+    return this.frameCount;
+  },
+  get TimeScale(): number {
+    return this.timeScale;
+  },
+  set TimeScale(v: number) {
+    this.timeScale = v;
+  },
   /** @internal */
   _tick(dt: number): void {
     const d = Math.min(Math.max(dt, 0), 0.1);

@@ -25,6 +25,6 @@ export class TitleMenu extends Behavior {
     if (this._loading) return;
     this._loading = true;
     if (this.clickSound) this.getComponent(AudioSource)?.playOneShot(this.clickSound);
-    void SceneManager.load(this.gameScene);
+    void SceneManager.loadScene(this.gameScene);
   }
 }

@@ -117,6 +117,114 @@ export class Transform {
     return Vector3.TransformNormal(Vector3.Up(), this.worldMatrix).normalize();
   }
 
+  // ---- RE-style names (docs/ai/naming.md); the camelCase members above are the legacy aliases ----
+  /** World position (a copy; assign to move). */
+  get Position(): Vector3 {
+    return this.position;
+  }
+  set Position(v: Vector3) {
+    this.position = v;
+  }
+  /** World rotation (a copy; assign to turn). */
+  get Rotation(): Quaternion {
+    return this.rotation;
+  }
+  set Rotation(q: Quaternion) {
+    this.rotation = q;
+  }
+  /** Local position (the live vector: call `markDirty()` after editing it in place, or assign). */
+  get LocalPosition(): Vector3 {
+    return this.localPosition;
+  }
+  set LocalPosition(v: Vector3) {
+    this.localPosition.copyFrom(v);
+    this.markDirty();
+  }
+  get LocalRotation(): Quaternion {
+    return this.localRotation;
+  }
+  set LocalRotation(q: Quaternion) {
+    this.localRotation.copyFrom(q);
+    this.markDirty();
+  }
+  get LocalScale(): Vector3 {
+    return this.localScale;
+  }
+  set LocalScale(v: Vector3) {
+    this.localScale.copyFrom(v);
+    this.markDirty();
+  }
+  /** Local rotation as Euler degrees. */
+  get LocalEulerAngle(): Vector3 {
+    return this.localEulerAngles;
+  }
+  set LocalEulerAngle(e: Vector3) {
+    this.localEulerAngles = e;
+  }
+  /** World rotation as Euler degrees. */
+  get EulerAngle(): Vector3 {
+    return eulerDegFromQuat(this.rotation);
+  }
+  set EulerAngle(e: Vector3) {
+    this.rotation = quatFromEulerDeg(e.x, e.y, e.z);
+  }
+  get WorldMatrix(): Matrix {
+    return this.worldMatrix;
+  }
+  get LocalMatrix(): Matrix {
+    return Matrix.Compose(this.localScale, this.localRotation, this.localPosition);
+  }
+  /** World right / up / forward axes. */
+  get AxisX(): Vector3 {
+    return this.right;
+  }
+  get AxisY(): Vector3 {
+    return this.up;
+  }
+  get AxisZ(): Vector3 {
+    return this.forward;
+  }
+  get Parent(): Transform | null {
+    return this._parent;
+  }
+  /** First child (walk siblings with `Next`). */
+  get Child(): Transform | null {
+    return this._children[0] ?? null;
+  }
+  /** Next sibling under the same parent. */
+  get Next(): Transform | null {
+    const sib = this._parent?._children;
+    if (!sib) return null;
+    return sib[sib.indexOf(this) + 1] ?? null;
+  }
+  get Children(): readonly Transform[] {
+    return this._children;
+  }
+  /** Every descendant Transform, depth first (the joints of a model hierarchy). */
+  get Joints(): Transform[] {
+    const out: Transform[] = [];
+    const walk = (t: Transform): void => {
+      for (const c of t._children) {
+        out.push(c);
+        walk(c);
+      }
+    };
+    walk(this);
+    return out;
+  }
+  /** Descendant joint by name (depth first), or null. */
+  getJointByName(name: string): Transform | null {
+    for (const c of this._children) {
+      if (c.gameObject.name === name) return c;
+      const r = c.getJointByName(name);
+      if (r) return r;
+    }
+    return null;
+  }
+  get GameObject(): GameObject {
+    return this.gameObject;
+  }
+
   translate(x: number, y: number, z: number, space: 'self' | 'world' = 'self'): void {
     const d = new Vector3(x, y, z);
     if (space === 'self') Vector3.TransformNormalToRef(d, Matrix.FromQuaternionToRef(this.localRotation, new Matrix()), d);
@@ -167,6 +275,19 @@ export abstract class Component {
 
   get transform(): Transform {
     return this.gameObject.transform;
+  }
+  // ---- RE-style names (docs/ai/naming.md) ----
+  get GameObject(): GameObject {
+    return this.gameObject;
+  }
+  get Transform(): Transform {
+    return this.gameObject.transform;
+  }
+  get Enabled(): boolean {
+    return this._enabled;
+  }
+  set Enabled(v: boolean) {
+    this.enabled = v;
   }
   get scene(): Scene {
     return this.gameObject.scene!;
@@ -401,6 +522,73 @@ export class GameObject {
     const s = this.scene;
     if (s) s.destroy(this);
     else this._destroyed = true;
+  }
+
+  // ---- RE-style names (docs/ai/naming.md); camelCase members are the legacy aliases ----
+  get Name(): string {
+    return this.name;
+  }
+  set Name(v: string) {
+    this.name = v;
+  }
+  get Tag(): string {
+    return this.tag;
+  }
+  set Tag(v: string) {
+    this.tag = v;
+  }
+  get Layer(): number {
+    return this.layer;
+  }
+  set Layer(v: number) {
+    this.layer = v;
+  }
+  get UpdateSelf(): boolean {
+    return this.updateSelf;
+  }
+  set UpdateSelf(v: boolean) {
+    this.updateSelf = v;
+  }
+  get DrawSelf(): boolean {
+    return this.drawSelf;
+  }
+  set DrawSelf(v: boolean) {
+    this.drawSelf = v;
+  }
+  /** Effective update state (parents + folders). */
+  get Update(): boolean {
+    return this.activeInHierarchy;
+  }
+  /** Effective draw state (parents + folders). */
+  get Draw(): boolean {
+    return this.visibleInHierarchy;
+  }
+  get Active(): boolean {
+    return this.active;
+  }
+  set Active(v: boolean) {
+    this.active = v;
+  }
+  get Transform(): Transform {
+    return this.transform;
+  }
+  get Folder(): Folder | null {
+    return this.folder;
+  }
+  get Components(): readonly Component[] {
+    return this.components;
+  }
+  /** False once destroyed. */
+  get Valid(): boolean {
+    return !this._destroyed;
+  }
+  /** Adds a component (legacy alias: addComponent). */
+  createComponent<T extends Component>(type: (new () => T) | string): T {
+    return this.addComponent(type);
+  }
+  /** Destroys `go` at the end of the frame (immediately outside play mode). */
+  static destroy(go: GameObject): void {
+    go.destroy();
   }
 
   /** This object and every descendant, depth first. */

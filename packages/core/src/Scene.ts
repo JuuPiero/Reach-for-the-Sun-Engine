@@ -119,6 +119,44 @@ export class Folder {
     yield this;
     for (const f of this.folders) yield* f.allFolders();
   }
+
+  // ---- RE-style names (docs/ai/naming.md); camelCase members are the legacy aliases ----
+  get Name(): string {
+    return this.name;
+  }
+  set Name(v: string) {
+    this.name = v;
+  }
+  get Path(): string {
+    return this.path;
+  }
+  get Active(): boolean {
+    return this.active;
+  }
+  set Active(v: boolean) {
+    this.active = v;
+  }
+  get Parent(): Folder | null {
+    return this.parent;
+  }
+  /** Sub-folders. */
+  get Children(): readonly Folder[] {
+    return this.folders;
+  }
+  /** Root GameObjects of this folder. */
+  get GameObjects(): readonly GameObject[] {
+    return this.gameObjects;
+  }
+  activate(): void {
+    this.active = true;
+  }
+  deactivate(): void {
+    this.active = false;
+  }
+  /** Folder by path below this one (legacy alias: findFolder). */
+  find(path: string): Folder | null {
+    return this.findFolder(path);
+  }
 }
 
 export class Scene {
@@ -133,6 +171,8 @@ export class Scene {
   private _physicsTime = 0;
   /** Seconds of play in this scene (timers / tweens). */
   time = 0;
+  /** Frames stepped in play mode. */
+  frameCount = 0;
   /** @internal */ _timers: SceneTimer[] = [];
   /** @internal */ _tweens: Tween[] = [];
 
@@ -337,6 +377,7 @@ export class Scene {
   step(dt: number): void {
     _nextTransformFrame();
     if (!this.playing) return;
+    this.frameCount++;
     Application._tick(dt);
     Input._beginFrame();
     Debug._beginFrame();
@@ -440,5 +481,36 @@ export class Scene {
   /** Behaviors in the scene (debugging / tools). */
   get behaviors(): Behavior[] {
     return this.findComponents(Behavior);
+  }
+
+  // ---- RE-style names (docs/ai/naming.md); camelCase members are the legacy aliases ----
+  get Name(): string {
+    return this.name;
+  }
+  get Path(): string | null {
+    return this.path;
+  }
+  /** Frames stepped in play mode. */
+  get FrameCount(): number {
+    return this.frameCount;
+  }
+  /** Seconds of play in this scene (scaled). */
+  get Time(): number {
+    return this.time;
+  }
+  get RootFolder(): Folder {
+    return this.root;
+  }
+  /** First GameObject named `name` (or a `Root/Child` path). Legacy alias: find. */
+  findGameObject(name: string): GameObject | null {
+    return this.find(name);
+  }
+  /** Every GameObject named `name`. */
+  findGameObjects(name: string): GameObject[] {
+    return this.allGameObjects().filter((g) => g.name === name);
+  }
+  /** Legacy alias: findWithTag. */
+  findGameObjectsWithTag(tag: string): GameObject[] {
+    return this.findWithTag(tag);
   }
 }

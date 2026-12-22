@@ -83,6 +83,21 @@ export const SceneManager = {
   _carry(keep: GameObject[], to: Scene): void {
     for (const g of keep) to.add(g);
   },
+  // ---- RE-style names (docs/ai/naming.md); load / loadAdditive / unloadAdditive / active are the legacy aliases ----
+  /** The scene that is playing (or edited). */
+  get CurrentScene(): Scene | null {
+    return active;
+  },
+  /** Loads a scene and makes it the playing one (at the end of the frame). */
+  loadScene(path: string): Promise<Scene> {
+    return SceneManager.load(path);
+  },
+  loadSceneAdditive(path: string): Promise<Folder> {
+    return SceneManager.loadAdditive(path);
+  },
+  unloadSceneAdditive(pathOrFolder: string | Folder): void {
+    SceneManager.unloadAdditive(pathOrFolder);
+  },
   /** Called with every scene that becomes active. */
   onActiveChanged(f: (s: Scene) => void): () => void {
     listeners.add(f);

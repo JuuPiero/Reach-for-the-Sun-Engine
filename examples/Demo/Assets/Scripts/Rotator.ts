@@ -8,12 +8,12 @@ export class Rotator extends Behavior {
   private _baseY = 0;
 
   start(): void {
-    this._baseY = this.transform.localPosition.y;
+    this._baseY = this.Transform.LocalPosition.y;
   }
 
   update(): void {
-    const dt = Application.deltaTime;
-    this.transform.rotate(this.speed.x * dt, this.speed.y * dt, this.speed.z * dt);
-    if (this.bobHeight > 0) this.transform.localPosition.y = this._baseY + Math.sin(Application.time * this.bobSpeed) * this.bobHeight;
+    const dt = Application.DeltaTime;
+    this.Transform.rotate(this.speed.x * dt, this.speed.y * dt, this.speed.z * dt);
+    if (this.bobHeight > 0) this.Transform.LocalPosition.y = this._baseY + Math.sin(Application.UpTime * this.bobSpeed) * this.bobHeight;
   }
 }

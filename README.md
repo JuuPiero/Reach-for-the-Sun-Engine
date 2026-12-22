@@ -41,8 +41,8 @@ export class Player extends Behavior {
 
   update(): void {
     const speed = this.param?.moveSpeed ?? 5;
-    this.transform.translate(Input.axis('KeyA', 'KeyD') * speed * Application.deltaTime, 0, 0);
-    if (Input.getKeyDown('Space')) this.bullet?.instantiate(this.transform.position);
+    this.Transform.translate(Input.axis('KeyA', 'KeyD') * speed * Application.DeltaTime, 0, 0);
+    if (Input.getKeyDown('Space')) this.bullet?.instantiate(this.Transform.Position);
   }
 }
 ```
@@ -52,8 +52,26 @@ export class Player extends Behavior {
   một bản của mỗi file.
 - **Prefab**: kéo một GameObject từ Hierarchies vào AssetBrowser để tạo `.pfb.json` (object đó thành instance của prefab);
   kéo prefab vào Hierarchies / Runtime view để đặt; trong script gọi `prefab.instantiate(vịTrí, folder)`. Xem mục Prefab bên dưới.
-- API khác: `Application.deltaTime / time / timeScale`, `Input.getKey / getKeyDown / axis / mouseX…`, `Debug.log / warn / error`
-  (hiện ở Console), `this.scene.find('Tên')`, `findWithTag`, `findComponents`, `gameObject.destroy()`.
+- API khác: `Application.DeltaTime / UpTime / TimeScale / FrameCount`, `Input.getKey / getKeyDown / axis / mouseX…`, `Debug.log / warn / error`
+  (hiện ở Console), `this.scene.findGameObject('Tên')`, `findGameObjectsWithTag`, `findComponents`, `this.GameObject.destroy()`.
+
+### Quy ước tên API (kiểu RE)
+Thuộc tính viết **PascalCase**, phương thức viết **camelCase** (giống quy ước script của RE Engine), trong namespace riêng của
+engine (`import * as rs from '@rs/core'` → `rs.GameObject`, `rs.Transform`…):
+
+| Dùng | Thay cho (tên cũ, vẫn chạy) |
+|---|---|
+| `go.Name`, `go.Tag`, `go.Layer`, `go.UpdateSelf`, `go.DrawSelf`, `go.Transform`, `go.Folder`, `go.Components`, `go.Valid` | `name`, `tag`, `layer`, `updateSelf`, `drawSelf`, `transform`, `folder`, `components`, `!destroyed` |
+| `go.createComponent(T)` | `addComponent(T)` |
+| `t.Position`, `t.Rotation`, `t.LocalPosition`, `t.LocalRotation`, `t.LocalScale`, `t.LocalEulerAngle`, `t.EulerAngle` | `position`, `rotation`, `localPosition`… |
+| `t.Parent`, `t.Child`, `t.Next`, `t.Joints`, `t.getJointByName('Hand')`, `t.AxisX/Y/Z`, `t.WorldMatrix` | `parent`, `children[0]`, `right / up / forward`, `worldMatrix` |
+| `this.GameObject`, `this.Transform`, `this.Enabled` | `gameObject`, `transform`, `enabled` |
+| `scene.findGameObject(n)`, `findGameObjects(n)`, `findGameObjectsWithTag(t)`, `scene.RootFolder`, `scene.FrameCount` | `find`, `findWithTag`, `root` |
+| `folder.activate()` / `deactivate()`, `folder.find('A/B')`, `folder.Children`, `folder.GameObjects` | `active = …`, `findFolder`, `folders`, `gameObjects` |
+| `SceneManager.CurrentScene`, `loadScene`, `loadSceneAdditive`, `unloadSceneAdditive` | `active`, `load`, `loadAdditive`, `unloadAdditive` |
+| `Application.DeltaTime`, `UnscaledDeltaTime`, `UpTime`, `FrameCount`, `TimeScale` | `deltaTime`, `unscaledDeltaTime`, `time`, `frameCount`, `timeScale` |
+
+Tên cũ vẫn dùng được (script cũ không phải sửa); file scene / prefab / UserData không đổi. Bảng đầy đủ: `docs/ai/naming.md`.
 
 ## Vật lý (Rapier)
 
@@ -305,9 +323,9 @@ cao 720 px (tự co giãn theo khung):
 
 ## Scene, thời gian, tween
 
-- `SceneManager.load('Assets/Scenes/Level2.scn.json')`: chuyển scene khi đang chơi (scene cũ kết thúc, scene mới bắt đầu). Trong
-  editor, Stop quay về scene đang chỉnh. `SceneManager.active`, `SceneManager.onActiveChanged(fn)`.
-- `Application.timeScale` (0 = dừng game, ví dụ menu pause), `Application.unscaledDeltaTime`.
+- `SceneManager.loadScene('Assets/Scenes/Level2.scn.json')`: chuyển scene khi đang chơi (scene cũ kết thúc, scene mới bắt đầu). Trong
+  editor, Stop quay về scene đang chỉnh. `SceneManager.CurrentScene`, `SceneManager.onActiveChanged(fn)`.
+- `Application.TimeScale` (0 = dừng game, ví dụ menu pause), `Application.UnscaledDeltaTime`.
 - Hẹn giờ trong component: `await this.wait(1.5)` (theo thời gian game, dừng khi pause), `this.invoke(() => …, 2)`. Hẹn giờ bị
   huỷ khi scene kết thúc.
 - `Tween.to(target, { field: value, … }, duration, { ease: Ease.outBack, delay, repeat: -1, yoyo: true, onComplete })`: tween số,
@@ -396,7 +414,7 @@ chạm), Input (actions). Thay đổi áp dụng ngay trong editor; **Save** ghi
   Hierarchies hiện icon scene + nhãn `scn`; Inspector của folder có Auto Load, Load / Unload, Open Scene.
 - **Auto Load** (mặc định bật): game nạp nội dung cùng scene. Tắt đi để script tự nạp khi cần: `folder.loadScene()`,
   `folder.unloadScene()`, `folder.sceneLoaded`.
-- `await SceneManager.loadAdditive('Assets/Scenes/Ui.scn.json')`: thêm nội dung một scene vào scene đang chơi (vào folder liên kết
+- `await SceneManager.loadSceneAdditive('Assets/Scenes/Ui.scn.json')`: thêm nội dung một scene vào scene đang chơi (vào folder liên kết
   của file đó nếu có, không thì một folder mới), `SceneManager.unloadAdditive(đườngDẫn)` để gỡ. Object mới chạy awake / start
   như object được instantiate; id trùng với object đang có sẽ được cấp id mới.
 - Demo: folder Props của Main là scene con `Assets/Scenes/Props.scn.json`.
@@ -430,7 +448,7 @@ chỉ có camera + đèn + hộp: 9 file / 1,22 MB (không Rapier, không loader
 
 ## Giữ object khi đổi scene
 
-`SceneManager.dontDestroyOnLoad(gameObject)`: object (gốc của nó, cùng các con) chuyển sang scene mới khi `SceneManager.load`,
+`SceneManager.dontDestroyOnLoad(gameObject)`: object (gốc của nó, cùng các con) chuyển sang scene mới khi `SceneManager.loadScene`,
 giữ nguyên trạng thái (không gọi onDestroy / start lại) — ví dụ trình phát nhạc, dữ liệu phiên chơi. Timer / tween của nó trên
 scene cũ bị huỷ.
 

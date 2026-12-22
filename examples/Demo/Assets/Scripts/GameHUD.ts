@@ -30,8 +30,8 @@ export class GameHUD extends Behavior {
     this.resumeButton?.getComponent(UIButton)?.onClick(() => this.setPaused(false));
     this.menuButton?.getComponent(UIButton)?.onClick(() => {
       this.click();
-      Application.timeScale = 1;
-      void SceneManager.load(this.menuScene);
+      Application.TimeScale = 1;
+      void SceneManager.loadScene(this.menuScene);
     });
   }
 
@@ -57,7 +57,7 @@ export class GameHUD extends Behavior {
     }
     const time = this.timeText?.getComponent(UIText);
     if (time) {
-      const t = Math.floor(Application.time);
+      const t = Math.floor(Application.UpTime);
       time.text = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     }
   }
@@ -65,7 +65,7 @@ export class GameHUD extends Behavior {
   setPaused(paused: boolean): void {
     if (paused !== this._paused) this.click();
     this._paused = paused;
-    Application.timeScale = paused ? 0 : 1;
+    Application.TimeScale = paused ? 0 : 1;
     if (this.pausePanel) this.pausePanel.active = paused;
   }
 

@@ -33,7 +33,7 @@ export class PlayerController extends Behavior {
   }
 
   update(): void {
-    const dt = Application.deltaTime;
+    const dt = Application.DeltaTime;
     const run = Input.getKey('ShiftLeft') || Input.getKey('ShiftRight') || Input.getButton('B');
     const speed = (this.param?.moveSpeed ?? 5) * (run ? this.runMultiplier : 1);
     // input actions (Project Settings ▸ Input): keyboard, arrows and the gamepad stick
@@ -53,23 +53,23 @@ export class PlayerController extends Behavior {
     d.y = this._vy * dt;
     if (this._cc) this._cc.move(d);
     else {
-      this.transform.localPosition.addInPlace(d);
-      this.transform.markDirty();
+      this.Transform.LocalPosition.addInPlace(d);
+      this.Transform.markDirty();
     }
     // face the movement
     if (move.lengthSquared() > 0.01 && this.body) {
       const target = Quaternion.RotationYawPitchRoll(Math.atan2(move.x, move.z), 0, 0);
       const t = Math.min(1, ((this.param?.turnSpeed ?? 540) / 90) * dt);
-      Quaternion.SlerpToRef(this.body.transform.localRotation, target, t, this.body.transform.localRotation);
-      this.body.transform.markDirty();
+      Quaternion.SlerpToRef(this.body.Transform.LocalRotation, target, t, this.body.Transform.LocalRotation);
+      this.body.Transform.markDirty();
     }
     this._motion?.setFloat('speed', move.length() * speed);
     // debug: movement direction (drawn in the editor's view)
-    if (move.lengthSquared() > 0.01) Debug.drawRay(this.transform.position.add(new Vector3(0, 0.2, 0)), move.scale(1.5), DIR_COLOR);
+    if (move.lengthSquared() > 0.01) Debug.drawRay(this.Transform.Position.add(new Vector3(0, 0.2, 0)), move.scale(1.5), DIR_COLOR);
     this._motion?.setBool('grounded', this._cc?.isGrounded ?? true);
     // fell off the world
-    if (this.transform.position.y < -20) {
-      this.transform.position = new Vector3(0, 2, 0);
+    if (this.Transform.Position.y < -20) {
+      this.Transform.Position = new Vector3(0, 2, 0);
       this._vy = 0;
     }
   }
@@ -77,14 +77,14 @@ export class PlayerController extends Behavior {
   lateUpdate(): void {
     const cam = this.followCamera;
     if (!cam) return;
-    const target = this.transform.position;
-    cam.transform.localPosition.copyFrom(target.add(this.cameraOffset));
-    cam.transform.markDirty();
-    cam.transform.lookAt(target.add(new Vector3(0, 1, 0)));
+    const target = this.Transform.Position;
+    cam.Transform.LocalPosition.copyFrom(target.add(this.cameraOffset));
+    cam.Transform.markDirty();
+    cam.Transform.lookAt(target.add(new Vector3(0, 1, 0)));
   }
 
   onTriggerEnter(other: GameObject): void {
-    if (other.tag !== 'Coin') return;
+    if (other.Tag !== 'Coin') return;
     other.destroy();
     this._coins++;
     if (this.coinSound) this._audio?.playOneShot(this.coinSound, 0.7);

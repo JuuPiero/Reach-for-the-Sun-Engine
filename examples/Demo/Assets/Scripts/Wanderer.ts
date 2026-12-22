@@ -9,7 +9,7 @@ export class Wanderer extends Behavior {
   private _waiting = false;
 
   start(): void {
-    this._home = this.transform.position;
+    this._home = this.Transform.Position;
     this.next();
   }
 

@@ -22,6 +22,7 @@ AssetBrowser, Console. Sister engines by the same owner: PiaEngine (Unity-like, 
 | Running / testing | [docs/ai/testing.md](docs/ai/testing.md) |
 | User-facing behaviour (Vietnamese) | [README.md](README.md) |
 | What PiaEngine has that RS Engine lacks (the parity checklist) | [docs/ai/parity.md](docs/ai/parity.md) |
+| Scripting API names (RE-style PascalCase properties, legacy camelCase aliases) | [docs/ai/naming.md](docs/ai/naming.md) |
 
 ## Repo map
 ```
@@ -65,6 +66,8 @@ scripts/e2e/             headless Chrome driver (driver.mjs) + editor / game che
   Scene format 1 (serialization.ts header). Unknown component types load as `MissingComponent` and save back unchanged.
 - **Assets are referenced by project path** (`Assets/UserData/Player.user.json`), RE-style. Scenes preload every `.user.json` /
   `.pfb.json` string they contain (`Assets.preloadReferences`) before being built.
+- Scripting API names follow docs/ai/naming.md: new properties are PascalCase (RE-style) with no camelCase alias; existing
+  camelCase members stay as legacy aliases. Never rename serialized keys for naming reasons.
 - Fields: public plain values (number, string, boolean, Vector3, Color3) are serialized automatically; `@field({...})` adds metadata
   (`type: 'userdata' | 'prefab' | 'gameobject' | 'asset' | 'enum' | 'int'`, min / max / step / header). `_name` members are private.
   Fields are listed in declaration order.
