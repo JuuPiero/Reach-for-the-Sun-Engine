@@ -350,3 +350,14 @@ image with `EQUIRECTANGULAR_MODE`; separate textures because the dome samples by
 at the start of each sync (one frame late); `apply` sets it as `reflectionTexture` on glossy / metallic materials with
 per-material `reflectionFresnelParameters` (left = edge, right = facing; metals tinted by their colour) — the texture stays
 shared — and lowers metal diffuse while a sky exists.
+
+## 13. EventSystem pointer handlers (milestone 22)
+core EventSystem.ts runs from `Scene._mouseHook` (MouseEvents.ts installs `dispatchPointerEvents` + `dispatchMouseEvents`) every
+play frame after physics. Target = `uiHitTest(x, y)` (installed by the runtime UIRenderer: the shown `.rs-ui-el` under the point that
+comes last in document order — children follow parents —, game-view coordinates turned into client ones through
+`Input._element()`), else a physics ray from Camera.main (triggers included). Handlers bubble to the nearest ancestor defining
+that method (`bubble`); one `PointerEventData` per frame (RE-style PascalCase members). Click = press and release resolved to the
+same click receiver without a drag (5 px threshold); ClickCount counts presses on the same object within 0.35 s of play time.
+State per scene in a WeakMap; nothing is ray-cast when no object handles pointer events (UI hit tests still set IsPointerOverUI).
+Input listens to `pointerdown` / `pointerup` (not mouse*): Babylon's `preventDefaultOnPointerDown` swallowed the compatibility
+mouse events, so real clicks never reached `Input` in the editor's Runtime view (synthetic `mousedown` in old e2e scripts hid it).

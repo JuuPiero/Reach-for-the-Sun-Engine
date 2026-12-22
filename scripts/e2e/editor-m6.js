@@ -72,9 +72,9 @@
   const opts = { bubbles: true, clientX: r.left + sp2.x, clientY: r.top + sp2.y, button: 0 };
   window.dispatchEvent(new MouseEvent('mousemove', opts));
   await wait(100);
-  canvas.dispatchEvent(new MouseEvent('mousedown', opts));
+  canvas.dispatchEvent(new PointerEvent('pointerdown', { ...opts, pointerType: 'mouse' }));
   await wait(150);
-  window.dispatchEvent(new MouseEvent('mouseup', opts));
+  window.dispatchEvent(new PointerEvent('pointerup', { ...opts, pointerType: 'mouse' }));
   check('onMouseDown on the clicked collider', await until(() => clicked === 1, 3000), { clicked, at: [Math.round(sp2.x), Math.round(sp2.y)] });
   // ---- TrailRenderer on the player while it moves
   const player = E.scene.find('Player');

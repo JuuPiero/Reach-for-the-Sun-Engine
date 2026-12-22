@@ -1,4 +1,6 @@
 import {
+  EventSystem,
+  Input,
   Assets,
   Texture2D,
   Types,
@@ -96,6 +98,9 @@ const STYLE = `
 .rs-ui-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 4px; }
 `;
 
+/** The renderer whose hit test EventSystem uses (the last one created). */
+let hitOwner: UIRenderer | null = null;
+
 export class UIRenderer {
   readonly root: HTMLDivElement;
   private readonly entries = new Map<GameObject, Entry>();
@@ -111,6 +116,8 @@ export class UIRenderer {
     this.root.className = 'rs-ui-root';
     Object.assign(this.root.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0', pointerEvents: 'none', overflow: 'hidden', fontFamily: "'Segoe UI', system-ui, sans-serif", userSelect: 'none' });
     host.appendChild(this.root);
+    hitOwner = this;
+    EventSystem._setUIHitTest((x, y) => this.hitTest(x, y));
     if (!document.getElementById(STYLE_ID)) {
       const st = document.createElement('style');
       st.id = STYLE_ID;
@@ -430,7 +437,29 @@ export class UIRenderer {
     return e;
   }
 
+  /** Topmost shown UI object under a game-view point (Input coordinates), for EventSystem pointer handlers. */
+  hitTest(x: number, y: number): GameObject | null {
+    const ref = Input._element()?.getBoundingClientRect();
+    if (!ref) return null;
+    const cx = ref.left + x;
+    const cy = ref.top + y;
+    let best: { go: GameObject; el: HTMLElement } | null = null;
+    for (const [go, e] of this.entries) {
+      if (e.el.style.display === 'none' || !e.el.isConnected) continue;
+      const r = e.el.getBoundingClientRect();
+      if (cx < r.left || cy < r.top || cx >= r.right || cy >= r.bottom) continue;
+      // hidden ancestors hide the element too
+      let shown = true;
+      for (let p = e.el.parentElement; p && p !== this.root; p = p.parentElement) if (p.style.display === 'none') shown = false;
+      if (!shown) continue;
+      // later in document order = drawn on top (children follow their parent)
+      if (!best || best.el.compareDocumentPosition(e.el) & Node.DOCUMENT_POSITION_FOLLOWING) best = { go, el: e.el };
+    }
+    return best?.go ?? null;
+  }
+
   dispose(): void {
+    if (hitOwner === this) (EventSystem._setUIHitTest(null), (hitOwner = null));
     this.root.remove();
     this.entries.clear();
   }

@@ -375,6 +375,25 @@ Component **ParticleSystem** (Macro Shelf ▸ Effects ▸ Particles): Emission (
 Local Space). Trong editor particle chạy thử luôn khi edit (tắt bằng **Simulate In Edit**). Script: `ps.play()`, `ps.stop(clear)`,
 `ps.emit(30)` (bắn một loạt), `ps.isPlaying`, `ps.particleCount`.
 
+## Sự kiện con trỏ (EventSystem)
+Component nào khai báo các hàm sau sẽ nhận sự kiện chuột / chạm khi đang chơi, trên **UI** (mọi object có component UI) lẫn
+**object 3D** có collider (tia từ Camera chính):
+`onPointerEnter`, `onPointerExit`, `onPointerDown`, `onPointerUp`, `onPointerClick`, `onBeginDrag`, `onDrag`, `onEndDrag`, `onScroll`.
+Mỗi hàm nhận `PointerEventData` (`Position`, `Delta`, `PressPosition`, `Button`, `ClickCount` — 2 = nhấp đúp, `ScrollDelta`,
+`IsUI`, `WorldPosition` = điểm chạm 3D, `PointerPress`, `PointerDrag`). UI nằm trên được ưu tiên; nếu object bị chạm không có hàm,
+sự kiện đi lên object cha gần nhất có hàm. `EventSystem.IsPointerOverUI` cho biết con trỏ đang ở trên UI (để bỏ qua click vào thế giới).
+
+```ts
+export class Draggable extends Behavior {
+  onDrag(e: PointerEventData): void {
+    if (e.WorldPosition) this.Transform.Position = e.WorldPosition;
+  }
+  onPointerClick(e: PointerEventData): void {
+    if (e.ClickCount === 2) Debug.log('nhấp đúp');
+  }
+}
+```
+
 ## Vẽ debug
 
 `Debug.drawLine(a, b, color?, duration?)`, `Debug.drawRay(origin, dir, …)`, `Debug.drawBox(center, size, …)`,

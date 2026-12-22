@@ -4,6 +4,7 @@ import { Physics } from './Physics';
 import { Camera } from './components/render';
 import { Debug } from './Debug';
 import { Scene } from './Scene';
+import { dispatchPointerEvents } from './EventSystem';
 
 /**
  * onMouseEnter / Over / Exit / Down / Drag / Up / UpAsButton on components of the object under the mouse (Unity's OnMouse*
@@ -71,4 +72,7 @@ export function dispatchMouseEvents(scene: Scene): void {
   }
 }
 
-Scene._mouseHook = dispatchMouseEvents;
+Scene._mouseHook = (s) => {
+  dispatchPointerEvents(s);
+  dispatchMouseEvents(s);
+};

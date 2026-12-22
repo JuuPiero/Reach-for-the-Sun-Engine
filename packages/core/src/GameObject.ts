@@ -398,6 +398,16 @@ export abstract class Component {
   onMouseUp?(): void;
   /** Released over the same object it was pressed on. */
   onMouseUpAsButton?(): void;
+  /** Pointer handlers (EventSystem.ts): UI elements and collider objects under the pointer, bubbling to ancestors. */
+  onPointerEnter?(e: import('./EventSystem').PointerEventData): void;
+  onPointerExit?(e: import('./EventSystem').PointerEventData): void;
+  onPointerDown?(e: import('./EventSystem').PointerEventData): void;
+  onPointerUp?(e: import('./EventSystem').PointerEventData): void;
+  onPointerClick?(e: import('./EventSystem').PointerEventData): void;
+  onBeginDrag?(e: import('./EventSystem').PointerEventData): void;
+  onDrag?(e: import('./EventSystem').PointerEventData): void;
+  onEndDrag?(e: import('./EventSystem').PointerEventData): void;
+  onScroll?(e: import('./EventSystem').PointerEventData): void;
   /** A Joint of this object broke (force in newtons). */
   onJointBreak?(force: number): void;
   /** Editor only: draw helper lines with `Gizmos` every frame / when the object is selected. */

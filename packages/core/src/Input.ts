@@ -98,6 +98,11 @@ export const Input = {
     return (held.has(positive) ? 1 : 0) - (held.has(negative) ? 1 : 0);
   },
 
+  /** @internal the element mouse coordinates are relative to (UI hit tests). */
+  _element(): HTMLElement | null {
+    return lockElement;
+  },
+
   /** Listens to keys on the window and the mouse on `element`. */
   attach(element: HTMLElement): void {
     lockElement = element;
@@ -114,13 +119,17 @@ export const Input = {
       held.delete(e.code);
       up.add(e.code);
     };
-    const md = (e: MouseEvent) => {
+    // pointer events, not mousedown / mouseup: Babylon (preventDefaultOnPointerDown) suppresses the compatibility mouse events;
+    // touches come through the touch handlers below
+    const md = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       AudioEngine.resume();
       if (Input.lockOnClick && lockElement && document.pointerLockElement !== lockElement) void lockElement.requestPointerLock?.();
       mouseHeld.add(e.button);
       mouseDown.add(e.button);
     };
-    const mu = (e: MouseEvent) => {
+    const mu = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       mouseHeld.delete(e.button);
       mouseUp.add(e.button);
     };
@@ -191,16 +200,16 @@ export const Input = {
     element.addEventListener('touchcancel', te);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
-    element.addEventListener('mousedown', md);
-    window.addEventListener('mouseup', mu);
+    element.addEventListener('pointerdown', md);
+    window.addEventListener('pointerup', mu);
     window.addEventListener('mousemove', mm);
     element.addEventListener('wheel', wh, { passive: true });
     window.addEventListener('blur', blur);
     detach = () => {
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
-      element.removeEventListener('mousedown', md);
-      window.removeEventListener('mouseup', mu);
+      element.removeEventListener('pointerdown', md);
+      window.removeEventListener('pointerup', mu);
       window.removeEventListener('mousemove', mm);
       element.removeEventListener('wheel', wh);
       window.removeEventListener('blur', blur);
