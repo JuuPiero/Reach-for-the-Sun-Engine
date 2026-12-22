@@ -366,3 +366,19 @@ same click receiver without a drag (5 px threshold); ClickCount counts presses o
 State per scene in a WeakMap; nothing is ray-cast when no object handles pointer events (UI hit tests still set IsPointerOverUI).
 Input listens to `pointerdown` / `pointerup` (not mouse*): Babylon's `preventDefaultOnPointerDown` swallowed the compatibility
 mouse events, so real clicks never reached `Input` in the editor's Runtime view (synthetic `mousedown` in old e2e scripts hid it).
+
+## 14. Custom shaders (milestone 24)
+- core Shader.ts: `.shader` = text with `@properties` (`float|color|vector|texture name = default  // range a b`), optional
+  `@vertex` (default `DEFAULT_VERTEX`: varyings vUV / vNormalW / vPositionW) and `@fragment`, GLSL in Babylon's WebGL 1 style.
+  `parseShader` (never throws: `errors`), `completeShaderStage` adds missing `uniform` lines for used properties / built-ins after
+  the precision line; `globals` = other `uniform _X` declarations. `Shader.setGlobal*` store values + `GlobalsVersion`.
+- Material: `shader` (asset path) + hidden `shaderValues` (JSON text keyed by property name — a plain string so the file format
+  needs no new field type); `ShaderValues` caches the parse by text; `setFloat / setColor / setVector / setTexture` rewrite it.
+- `Assets.loadShader / getShader` (parsed, shared; invalidated with the text cache). The editor reloads a changed `.shader` file
+  (`onFileChanged`), MaterialCache sees a new definition object and rebuilds the ShaderMaterial.
+- render-babylon shaders.ts (optional module `shaders`): `create` = ShaderMaterial (attributes position / normal / uv, uniforms =
+  built-ins + properties + globals), camera position on bind; `update` once per frame from `MaterialCache.get` (values, globals,
+  `rs_Time`, brightest directional light, hemispheric ambient, blend / double-sided of the Material). The StandardMaterial is
+  drawn while the shader text loads or when it has errors. Build plan: a shipped `.shader` needs `shaders` (and ships the
+  `Assets/...` paths in it); scripts naming `Shader.setGlobal*` or `.shader` too.
+- Inspector: `ShaderProperties` section on Material assets with a shader; Asset Browser Create ▸ Shader (`editor.createShader`).

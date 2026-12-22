@@ -45,7 +45,7 @@ packages (netcode, ECS, Spine, visual scripting).
 - [x] Skinned meshes + Motion (clips of the model, cross-fade, FSM)
 - [x] Line renderer / trail renderer (camera-facing ribbons, start → end width / colour / alpha)
 - [~] Low-level graphics: RenderTexture assets + Camera.targetTexture, runtime Texture2D (materials / sprites / UI); no Graphics.drawMesh / blit / material post effects / GL
-- [ ] Custom shaders (ShaderLab-like files), shader globals, shader graph
+- [~] Custom shaders (`.shader` files: properties + GLSL, Material inspector, optional build module) + shader globals (`Shader.setGlobal*`); no shader graph, no shadows / fog in custom shaders
 - [ ] GPU instancing control, baked (GPU) animation crowds
 - [ ] Reflection / light probes, skybox cubemaps
 - [ ] Render pipeline asset with volumes (URP-like), camera stacking

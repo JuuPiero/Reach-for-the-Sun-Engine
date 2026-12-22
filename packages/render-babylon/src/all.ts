@@ -19,5 +19,6 @@ import './debugLines';
 import './lines';
 import './sprites';
 import './graphics';
+import './shaders';
 import './picking';
 export * from './index';

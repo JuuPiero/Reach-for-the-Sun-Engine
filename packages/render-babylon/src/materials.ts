@@ -3,7 +3,8 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import type { Scene as BScene } from '@babylonjs/core/scene';
-import { Assets, type Material } from '@rs/core';
+import { Assets, type Material, type ShaderDefinition } from '@rs/core';
+import type { Material as BMaterial } from '@babylonjs/core/Materials/material';
 import { missingModule, RenderModules } from './modules';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 
@@ -13,7 +14,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
  * surfaces and the scene's lights without an environment map.
  */
 export class MaterialCache {
-  private readonly mats = new Map<Material, { mat: StandardMaterial; gen: number }>();
+  private readonly mats = new Map<Material, { mat: StandardMaterial; gen: number; custom: BMaterial | null; def: ShaderDefinition | null }>();
   private readonly textures = new Map<string, Texture>();
   private gen = 0;
   /** Sky reflection (EnvironmentRenderer.reflection), applied to glossy / metallic materials. */
@@ -53,17 +54,32 @@ export class MaterialCache {
     return this._white;
   }
 
-  get(m: Material): StandardMaterial {
+  get(m: Material): BMaterial {
     let e = this.mats.get(m);
     if (!e) {
-      e = { mat: new StandardMaterial(`mat:${m.path ?? 'material'}`, this.scene), gen: 0 };
+      e = { mat: new StandardMaterial(`mat:${m.path ?? 'material'}`, this.scene), gen: 0, custom: null, def: null };
       this.mats.set(m, e);
+    }
+    // custom shader: a ShaderMaterial per (material, parsed shader); the StandardMaterial stands in while the shader loads
+    const def = m.shader ? Assets.getShader(m.shader) : null;
+    if (m.shader && !def) void Assets.loadShader(m.shader);
+    if (def && !def.errors.length && !RenderModules.shaders) missingModule('shaders', `shader ${m.shader}`);
+    const sh = def && !def.errors.length ? RenderModules.shaders : undefined;
+    if (e.custom && (!sh || e.def !== def)) {
+      e.custom.dispose();
+      e.custom = null;
+      e.def = null;
+    }
+    if (sh && def && !e.custom) {
+      e.custom = sh.create(def, this.scene, `shader:${m.path ?? 'material'}`);
+      e.def = def;
     }
     if (e.gen !== this.gen) {
       e.gen = this.gen;
-      apply(e.mat, m, this);
+      if (e.custom && sh && def) sh.update(e.custom, def, m, this.scene, (p) => (p ? this.texture(p) : this.white()));
+      else apply(e.mat, m, this);
     }
-    return e.mat;
+    return e.custom ?? e.mat;
   }
 
   /** Forget materials no longer referenced (after a sync). */
@@ -71,12 +87,13 @@ export class MaterialCache {
     for (const [m, e] of this.mats)
       if (e.gen !== this.gen) {
         e.mat.dispose();
+        e.custom?.dispose();
         this.mats.delete(m);
       }
   }
 
   dispose(): void {
-    for (const e of this.mats.values()) e.mat.dispose();
+    for (const e of this.mats.values()) (e.mat.dispose(), e.custom?.dispose());
     for (const t of this.textures.values()) t.dispose();
     this.mats.clear();
     this.textures.clear();

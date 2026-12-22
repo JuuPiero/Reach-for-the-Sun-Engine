@@ -31,6 +31,52 @@ export class Material extends UserData {
   /** No lighting: shows color × texture as is. */
   unlit = false;
   doubleSided = false;
+  /** Custom shader (`.shader`): replaces the surface settings above (blend / double sided still apply). */
+  @field({ type: 'asset', assetKind: 'shader', header: 'Custom Shader' }) shader = '';
+  /** Values of the shader's properties by name (JSON text, edited by the Material inspector / `setFloat` & co). */
+  @field({ type: 'string', hidden: true }) shaderValues = '';
+
+  /** @internal parsed shaderValues (cached by text). */
+  private _valuesText = '';
+  private _values: Record<string, number | number[] | string> = {};
+  /** Shader property values (missing = the shader's default). */
+  get ShaderValues(): Readonly<Record<string, number | number[] | string>> {
+    if (this._valuesText !== this.shaderValues) {
+      this._valuesText = this.shaderValues;
+      try {
+        const v = this.shaderValues ? JSON.parse(this.shaderValues) : {};
+        this._values = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+      } catch {
+        this._values = {};
+      }
+    }
+    return this._values;
+  }
+  private setValue(name: string, v: number | number[] | string | undefined): void {
+    const next = { ...this.ShaderValues };
+    if (v === undefined) delete next[name];
+    else next[name] = v;
+    this.shaderValues = Object.keys(next).length ? JSON.stringify(next) : '';
+  }
+  setFloat(name: string, v: number): void {
+    this.setValue(name, v);
+  }
+  setColor(name: string, c: Color3): void {
+    this.setValue(name, [c.r, c.g, c.b]);
+  }
+  setVector(name: string, v: { x: number; y: number; z: number; w?: number }): void {
+    this.setValue(name, [v.x, v.y, v.z, v.w ?? 0]);
+  }
+  setTexture(name: string, path: string): void {
+    this.setValue(name, path);
+  }
+  /** Back to the shader's default value. */
+  clearValue(name: string): void {
+    this.setValue(name, undefined);
+  }
+  getValue(name: string): number | number[] | string | undefined {
+    return this.ShaderValues[name];
+  }
 }
 
 Types.register(Material, 'Material', 'userdata', { fileExt: '.mat.json' });

@@ -397,6 +397,27 @@ export class Draggable extends Behavior {
 }
 ```
 
+## Shader tự viết (`.shader`)
+AssetBrowser ▸ Create ▸ **Shader** tạo file mẫu. Định dạng: khối `@properties` (mỗi dòng `float|color|vector|texture tên = mặc định`,
+thêm `// range 0 10` để có thanh trượt), `@vertex` (không bắt buộc — mặc định cho sẵn `vUV`, `vNormalW`, `vPositionW`) và
+`@fragment`, viết GLSL kiểu WebGL 1 (`varying`, `texture2D`, `gl_FragColor`). Biến có sẵn: `rs_Time`, `rs_CameraPosition`,
+`rs_LightDirection` / `rs_LightColor` (đèn Directional mạnh nhất), `rs_AmbientColor`, `world`, `viewProjection`…
+
+```glsl
+@properties
+color _Tint = 1, 0.5, 0.2
+float _Speed = 1      // range 0 5
+@fragment
+varying vec2 vUV;
+uniform float _Wind;  // biến toàn cục: Shader.setGlobalFloat('_Wind', 0.3)
+void main() { gl_FragColor = vec4(_Tint * (0.5 + 0.5 * sin(rs_Time * _Speed + vUV.x * 10.0 + _Wind)), 1.0); }
+```
+
+Gán shader cho Material (mục **Custom Shader** ▸ Shader): Inspector của Material hiện **Shader Properties** để chỉnh giá trị; trong
+script `material.setFloat('_Speed', 2)`, `setColor`, `setVector`, `setTexture`. Biến `uniform _Tên` không phải property là biến
+toàn cục cho mọi shader: `Shader.setGlobalFloat / setGlobalVector / setGlobalColor / setGlobalTexture`. Blend / Double Sided của
+Material vẫn áp dụng; build chỉ đóng gói module shader khi có dùng.
+
 ## Vẽ debug
 
 `Debug.drawLine(a, b, color?, duration?)`, `Debug.drawRay(origin, dir, …)`, `Debug.drawBox(center, size, …)`,

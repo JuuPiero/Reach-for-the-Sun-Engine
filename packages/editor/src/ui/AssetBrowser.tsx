@@ -68,6 +68,7 @@ export function AssetBrowser() {
     { label: 'Motion FSM', action: () => void editor.createFsm(dir).then((p) => setRenaming(p)) },
     { label: 'Animation Clip', action: () => void editor.createClip(dir).then((p) => setRenaming(p)) },
     { label: 'Material', action: () => void editor.createUserData('Material', dir).then((p) => p && setRenaming(p)) },
+    { label: 'Shader', action: () => void editor.createShader(dir).then((p) => p && setRenaming(p)) },
     { label: 'Render Texture', action: () => void editor.createUserData('RenderTexture', dir).then((p) => p && setRenaming(p)) },
     {
       label: 'UserData',

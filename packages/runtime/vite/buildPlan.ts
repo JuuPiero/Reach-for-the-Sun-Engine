@@ -37,6 +37,7 @@ export const MODULE_FILES: Record<string, string> = {
   lines: 'render-babylon/src/lines.ts',
   sprites: 'render-babylon/src/sprites.ts',
   graphics: 'render-babylon/src/graphics.ts',
+  shaders: 'render-babylon/src/shaders.ts',
   ui: 'runtime/src/ui.ts',
   navigation: 'navigation/src/index.ts',
   gameplay: 'gameplay/src/index.ts',
@@ -80,6 +81,7 @@ const SCRIPT_FEATURES: [RegExp, string][] = [
   [/\b(LineRenderer|TrailRenderer)\b/, 'lines'],
   [/\bSpriteRenderer\b/, 'sprites'],
   [/\b(Texture2D|RenderTexture|targetTexture)\b/, 'graphics'],
+  [/\bShader\.setGlobal\w*|\.shader\b/, 'shaders'],
   [/@rs\/navigation|\bNavMesh(Surface|Agent|Obstacle|Modifier)?\b/, 'navigation'],
   [/@rs\/gameplay|\b(Spline|SplineFollower|VirtualCamera|CameraBrain)\b/, 'gameplay'],
   [/\bParticleSystem\b/, 'particles'],
@@ -226,6 +228,11 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
       continue;
     }
     if (p.endsWith('.rt.json')) need('graphics', `render texture ${p}`);
+    if (p.endsWith('.shader')) {
+      need('shaders', `shader ${p}`);
+      // default textures of its properties
+      for (const m of fs.readFileSync(path.join(root, p), 'utf8').matchAll(/Assets\/[^\s"',]+/g)) shipPattern(m[0], p);
+    }
     if (JSON_RE.test(p)) {
       let j: unknown;
       try {

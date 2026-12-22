@@ -5,6 +5,7 @@ import type { PrefabJson, UserDataJson } from './serialization';
 import type { UserData } from './UserData';
 import { normalizeFsm, type MotionFsmData } from './MotionFsm';
 import { normalizeClip, type AnimClipData } from './AnimClip';
+import { parseShader, type ShaderDefinition } from './Shader';
 
 /**
  * Project files by path (`Assets/...`, the RE way: references are paths). `baseUrl` is where they are served
@@ -17,6 +18,7 @@ const prefabs = new Map<string, Prefab>();
 const fsms = new Map<string, MotionFsmData>();
 const clips = new Map<string, AnimClipData>();
 const texts = new Map<string, Promise<string>>();
+const shaders = new Map<string, ShaderDefinition>();
 /** Text-asset extensions (Assets.load returns their text). */
 export const TEXT_EXT = /\.(txt|csv|tsv|md|xml|yaml|yml)$/i;
 let readUserData: ((j: UserDataJson, path: string) => UserData | null) | null = null;
@@ -28,6 +30,7 @@ export const ASSET_EXT = {
   fsm: '.fsm.json',
   anim: '.anim.json',
   material: '.mat.json',
+  shader: '.shader',
 } as const;
 
 export const Assets = {
@@ -83,6 +86,7 @@ export const Assets = {
       if (path.endsWith(ASSET_EXT.fsm)) return await Assets.loadFsm(path);
       if (path.endsWith(ASSET_EXT.anim)) return await Assets.loadClip(path);
       if (path.endsWith(ASSET_EXT.scene)) return path;
+      if (path.endsWith(ASSET_EXT.shader)) return await Assets.loadShader(path);
       if (path.endsWith('.json')) return await Assets.loadJson(path);
       if (TEXT_EXT.test(path)) return await Assets.loadText(path);
       if (/\.(bytes|bin)$/i.test(path)) return await Assets.loadBytes(path);
@@ -139,6 +143,7 @@ export const Assets = {
   async reloadPrefab(path: string): Promise<Prefab | null> {
     json.delete(path);
     texts.delete(path);
+    shaders.delete(path);
     try {
       const j = await Assets.loadJson<PrefabJson>(path);
       await Assets.preloadReferences(j);
@@ -199,6 +204,24 @@ export const Assets = {
     clips.set(path, d);
   },
 
+  /** Loads and parses a custom shader (`.shader`), shared; problems are logged once. */
+  async loadShader(path: string): Promise<ShaderDefinition | null> {
+    const have = shaders.get(path);
+    if (have) return have;
+    try {
+      const d = parseShader(await Assets.loadText(path));
+      for (const e of d.errors) Debug.warn(`Shader ${path}: ${e}`);
+      shaders.set(path, d);
+      return d;
+    } catch (e) {
+      Debug.error(`Shader ${path}: ${(e as Error).message}`);
+      return null;
+    }
+  },
+  getShader(path: string): ShaderDefinition | null {
+    return shaders.get(path) ?? null;
+  },
+
   /** Loads every UserData / prefab / MotionFsm a JSON document mentions (recursively for prefabs). */
   async preloadReferences(doc: unknown): Promise<void> {
     const refs = new Set<string>();
@@ -217,6 +240,7 @@ export const Assets = {
     if (!path) {
       json.clear();
       texts.clear();
+      shaders.clear();
       fsms.clear();
       clips.clear();
       userData.clear();
@@ -225,6 +249,7 @@ export const Assets = {
     }
     json.delete(path);
     texts.delete(path);
+    shaders.delete(path);
     fsms.delete(path);
     clips.delete(path);
     userData.delete(path);

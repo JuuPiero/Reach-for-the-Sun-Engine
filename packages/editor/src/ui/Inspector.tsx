@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioEngine, getButtons, MissingComponent, Physics, Quaternion, Types, Vector3, eulerDegFromQuat, quatFromEulerDeg, scriptTypes, type Component, type GameObject, type Material } from '@rs/core';
+import { Assets, Color3, AudioEngine, getButtons, MissingComponent, Physics, Quaternion, Types, Vector3, eulerDegFromQuat, quatFromEulerDeg, scriptTypes, type Component, type GameObject, type Material } from '@rs/core';
 import { editor } from '../editor/Editor';
 import { assetVisual, Icons } from './icons';
 import { FrameButtons } from './Frame';
-import { FieldRow, TextInput, Vec3Input } from './fields';
+import { AssetInput, ColorInput, FieldRow, NumberInput, TextInput, Vec3Input } from './fields';
 import { FsmEditor } from './FsmEditor';
 import { useEditor, useTicker } from './hooks';
 import { MenuList, showContextMenu, type MenuItem } from './Menu';
@@ -582,6 +582,7 @@ function AssetInspector({ path }: { path: string }) {
       <>
         {head}
         {u && v.kind === 'Material' ? <MaterialPreview m={u as Material} /> : null}
+        {u && v.kind === 'Material' && (u as Material).shader ? <ShaderProperties m={u as Material} /> : null}
         {u ? (
           <Section title={Types.nameOf(u.constructor)}>
             {editor.fieldsOf(u).filter((f) => !f.hidden && (!f.visibleIf || f.visibleIf(u))).map((f) => <FieldRow key={f.name} target={u} f={f} />)}
@@ -653,3 +654,50 @@ function AssetInspector({ path }: { path: string }) {
 }
 
 export { Quaternion };
+
+/** Properties of a Material's custom shader (names / kinds from the `.shader` file, values in `shaderValues`). */
+function ShaderProperties({ m }: { m: Material }) {
+  const [def, setDef] = useState(() => Assets.getShader(m.shader));
+  useEffect(() => {
+    let live = true;
+    setDef(Assets.getShader(m.shader));
+    void Assets.loadShader(m.shader).then((d) => live && setDef(d));
+    return () => {
+      live = false;
+    };
+  }, [m.shader]);
+  useEditor('files');
+  if (!def) return <div className="rs-hint">Loading shader…</div>;
+  const values = m.ShaderValues;
+  const set = (name: string, v: number | number[] | string) => editor.setField(m, 'shaderValues', JSON.stringify({ ...values, [name]: v }));
+  return (
+    <Section title="Shader Properties">
+      {def.errors.map((e) => (
+        <div key={e} className="rs-hint" style={{ color: 'var(--warn, #e0a040)' }}>
+          {e}
+        </div>
+      ))}
+      {def.properties.map((p) => {
+        const v = values[p.name] ?? p.default;
+        const a = Array.isArray(v) ? v : [];
+        return (
+          <div key={p.name} className="rs-field" data-shader-prop={p.name}>
+            <label>{p.name}</label>
+            <div className="rs-field-value">
+              {p.kind === 'float' ? (
+                <NumberInput value={typeof v === 'number' ? v : 0} step={p.range ? (p.range[1] - p.range[0]) / 100 : 0.05} min={p.range?.[0]} max={p.range?.[1]} onChange={(x) => set(p.name, x)} />
+              ) : p.kind === 'color' ? (
+                <ColorInput value={new Color3(a[0] ?? 1, a[1] ?? 1, a[2] ?? 1)} onChange={(c) => set(p.name, [c.r, c.g, c.b])} />
+              ) : p.kind === 'vector' ? (
+                [0, 1, 2, 3].map((i) => <NumberInput key={i} value={a[i] ?? 0} onChange={(x) => set(p.name, [0, 1, 2, 3].map((j) => (j === i ? x : (a[j] ?? 0))))} />)
+              ) : (
+                <AssetInput value={typeof v === 'string' ? v : ''} exts={['png', 'jpg', 'jpeg', 'webp', 'rt.json']} onChange={(path) => set(p.name, path)} />
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {def.globals.length ? <div className="rs-hint">Globals: {def.globals.map((g) => g.name).join(', ')} (Shader.setGlobal…)</div> : null}
+    </Section>
+  );
+}

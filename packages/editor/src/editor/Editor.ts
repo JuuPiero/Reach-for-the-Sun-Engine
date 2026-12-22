@@ -215,6 +215,10 @@ export class Editor {
       this.ownWrites.delete(path);
     } else if (kind === 'change' && path.endsWith('.pfb.json')) {
       void this.prefabFileChanged(path);
+    } else if (kind === 'change' && path.endsWith('.shader')) {
+      // shader text edited: the next parse replaces the definition, renderers rebuild their ShaderMaterials
+      Assets.invalidate(path);
+      void Assets.loadShader(path).then(() => this.emit('inspector'));
     } else if (kind === 'change' && (isUserDataPath(path) || path.endsWith('.fsm.json'))) {
       Assets.invalidate(path);
       if (path === this.selectedAsset) void this.selectAsset(path);
@@ -1041,6 +1045,28 @@ export class ${finalName} extends Behavior {
     // this.Transform.rotate(0, this.speed * 90 * Application.DeltaTime, 0);
     void Application.DeltaTime;
   }
+}
+`;
+    await api.write(p, src);
+    await this.refreshFiles();
+    return p;
+  }
+
+  /** A new custom shader file (`.shader`, core Shader.ts format) with a lit, tinted, scrolling-texture example. */
+  async createShader(dir = this.assetFolder, name = 'NewShader'): Promise<string> {
+    const p = this.freeAssetPath(dir, name, '.shader');
+    const src = `// RS Engine shader: @properties, optional @vertex (default gives vUV / vNormalW / vPositionW), @fragment.
+@properties
+color _Tint = 1, 1, 1
+texture _MainTex
+float _Scroll = 0      // range 0 2
+@fragment
+varying vec2 vUV;
+varying vec3 vNormalW;
+void main() {
+  vec3 albedo = texture2D(_MainTex, vUV + vec2(rs_Time * _Scroll, 0.0)).rgb * _Tint;
+  float ndl = max(dot(normalize(vNormalW), rs_LightDirection), 0.0);
+  gl_FragColor = vec4(albedo * (rs_LightColor * ndl + rs_AmbientColor), 1.0);
 }
 `;
     await api.write(p, src);

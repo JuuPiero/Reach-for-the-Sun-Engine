@@ -8,7 +8,8 @@ import type { Color3, Color4 } from '@babylonjs/core/Maths/math';
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { IShadowLight } from '@babylonjs/core/Lights/shadowLight';
 import type { Light } from '@babylonjs/core/Lights/light';
-import type { Component, DebugLine, Environment, ParticleSystem, RenderTexture } from '@rs/core';
+import type { Component, DebugLine, Environment, Material, ParticleSystem, RenderTexture, ShaderDefinition } from '@rs/core';
+import type { Material as BMaterial } from '@babylonjs/core/Materials/material';
 
 /**
  * Optional parts of the Babylon renderer. BabylonBackend itself only knows transforms, StandardMaterial, lights and cameras;
@@ -20,6 +21,7 @@ import type { Component, DebugLine, Environment, ParticleSystem, RenderTexture }
  *   debugLines.ts       Debug.drawLine                picking.ts     ray picking (editor)
  *   sprites.ts          SpriteRenderer (custom renderer)       graphics.ts   render textures, runtime Texture2D
  *   lines.ts            LineRenderer / TrailRenderer (custom renderers: RenderModules.custom[typeName])
+ *   shaders.ts          custom shaders of Material assets (.shader → ShaderMaterial)
  * The editor imports all of them (`all.ts`); game builds import only what the build plan found in the shipped content
  * (`virtual:rs/modules`, packages/runtime/vite/buildPlan.ts), so unused Babylon code never reaches the bundle.
  */
@@ -48,6 +50,9 @@ export interface PostPipelineLike {
   imageProcessingEnabled: boolean;
   dispose(): void;
 }
+/** A Babylon ShaderMaterial made by the shaders module. */
+export type ShaderMaterialLike = BMaterial;
+
 export interface ShadowGeneratorLike {
   getShadowMap(): { renderList: AbstractMesh[] | null } | null;
   dispose(): void;
@@ -86,6 +91,11 @@ export interface RenderModuleSet {
   shadows?: { create(light: IShadowLight): ShadowGeneratorLike };
   debugLines?: new (scene: BScene) => DebugLinesLike;
   picking?: true;
+  /** Custom shaders of Material assets (shaders.ts). */
+  shaders?: {
+    create(def: ShaderDefinition, scene: BScene, name: string): ShaderMaterialLike;
+    update(mat: ShaderMaterialLike, def: ShaderDefinition, m: Material, scene: BScene, texture: (path: string) => Texture): void;
+  };
   /** Render textures + runtime Texture2D (graphics.ts). */
   graphics?: {
     beginFrame(): void;
