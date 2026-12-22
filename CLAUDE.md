@@ -36,11 +36,12 @@ packages/core            @rs/core — math (Babylon's Vector3 / Quaternion / Col
                          Debug, SceneManager.ts (SceneManager + Screen), Tween.ts, Audio.ts + components/audio.ts, components/ui.ts
                          (UIText / UIImage / UIPanel / UIButton data), SaveData.ts, Material.ts (.mat.json = built-in UserData type),
                          components/environment.ts (sky / fog / post), components/particles.ts (ParticleSystem settings + play state),
-                         ProjectSettings.ts (rs.project.json → Physics / Input); serialization.ts also holds prefab instances (compact
+                         ProjectSettings.ts (rs.project.json → Physics / Input), Resources.ts (load by name), EventSystem.ts (pointer
+                         handlers), Shader.ts (.shader parsing + globals), EditorMenu.ts (@menuItem); serialization.ts also holds prefab instances (compact
                          overrides: expandInstance / collapseInstance / canonicalPrefab)
 packages/render-babylon  BabylonBackend: mirrors a Scene into Babylon every frame (sync → render), picking, model loading, Motion → AnimationGroups;
                          materials.ts (Material → StandardMaterial), environment.ts (sky dome, fog, image processing, bloom / FXAA),
-                         particles.ts (ParticleSystem → Babylon particles), debugLines.ts (Debug.drawLine)
+                         particles.ts (ParticleSystem → Babylon particles), debugLines.ts (Debug.drawLine), shaders.ts (custom shaders)
 packages/navigation      @rs/navigation — navmeshCore.ts (shared core with PiaEngine) + NavMesh API, NavMeshSurface / Agent / Obstacle /
                          Modifier (optional build module `navigation`)
 packages/gameplay        @rs/gameplay — Spline, SplineFollower, VirtualCamera, CameraBrain (optional build module `gameplay`)
