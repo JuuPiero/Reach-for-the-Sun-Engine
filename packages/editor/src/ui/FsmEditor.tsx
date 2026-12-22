@@ -1,4 +1,4 @@
-import { Assets, normalizeFsm, type FsmCondition, type FsmParameter, type FsmState, type FsmTransition, type MotionFsmData } from '@rs/core';
+import { Assets, normalizeFsm, type FsmBlend, type FsmCondition, type FsmParameter, type FsmState, type FsmTransition, type MotionFsmData } from '@rs/core';
 import { editor } from '../editor/Editor';
 import { NumberInput, TextInput } from './fields';
 import { Icons } from './icons';
@@ -82,6 +82,7 @@ export function FsmEditor({ path }: { path: string }) {
         <span>Clip</span>
         <span>Speed</span>
         <span>Loop</span>
+        <span title="Blend tree">BT</span>
         <span />
       </div>
       {d.states.map((s, i) => (
@@ -90,12 +91,16 @@ export function FsmEditor({ path }: { path: string }) {
           <input className="rs-text" list="rs-clips" defaultValue={s.clip} key={`${s.name}:${s.clip}`} onBlur={(e) => e.target.value !== s.clip && setState(i, { clip: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
           <NumberInput value={s.speed ?? 1} step={0.05} onChange={(v) => setState(i, { speed: v })} />
           <input type="checkbox" checked={s.loop !== false} onChange={(e) => setState(i, { loop: e.target.checked })} />
+          <button className={`rs-mini${s.blend ? ' on' : ''}`} title={s.blend ? 'Remove the blend tree' : 'Blend tree: mix several clips by parameters'} onClick={() => setState(i, { blend: s.blend ? undefined : { type: '1d', param: params.find((p) => p.type === 'float')?.name ?? '', motions: [{ clip: s.clip, threshold: 0 }] } })}>
+            BT
+          </button>
           <button className="rs-mini" title="Remove" disabled={d.states.length < 2} onClick={() => save({ ...d, states: d.states.filter((_, j) => j !== i), transitions: d.transitions.filter((t) => t.from !== s.name && t.to !== s.name), initial: d.initial === s.name ? d.states.find((_, j) => j !== i)!.name : d.initial })}>
             <Icons.Trash size={11} />
           </button>
         </div>
       ))}
 
+      {d.states.map((s, i) => s.blend && <BlendEditor key={`b${i}`} state={s} params={params} clips={clips} onChange={(b) => setState(i, { blend: b })} />)}
       <div className="rs-fsm-head">
         Transitions
         <button className="rs-mini" title="Add transition" onClick={() => upd('transitions', [...d.transitions, { from: stateNames[0], to: stateNames[1] ?? stateNames[0], conditions: [], duration: 0.2 }])}>
@@ -168,6 +173,53 @@ export function FsmEditor({ path }: { path: string }) {
         </div>
       ))}
       <div className="rs-hint">Clip suggestions come from models with a Motion in the open scene.</div>
+    </div>
+  );
+}
+
+/** Blend tree of one state: 1D (threshold per clip) or 2D freeform (x / y per clip) over float parameters. */
+function BlendEditor({ state, params, clips, onChange }: { state: FsmState; params: FsmParameter[]; clips: string[]; onChange: (b: FsmBlend) => void }) {
+  const b = state.blend!;
+  const floats = params.filter((p) => p.type === 'float').map((p) => p.name);
+  const setMotion = (k: number, m: Partial<FsmBlend['motions'][number]>) => onChange({ ...b, motions: b.motions.map((x, j) => (j === k ? { ...x, ...m } : x)) });
+  const paramSelect = (value: string, set: (v: string) => void) => (
+    <select value={value} onChange={(e) => set(e.target.value)}>
+      {!floats.includes(value) && <option value={value}>{value || '(parameter)'}</option>}
+      {floats.map((p) => (
+        <option key={p}>{p}</option>
+      ))}
+    </select>
+  );
+  return (
+    <div className="rs-fsm-blend" data-state={state.name}>
+      <div className="rs-fsm-row">
+        <span>Blend tree · {state.name}</span>
+        <select value={b.type} onChange={(e) => onChange({ ...b, type: e.target.value as FsmBlend['type'] })}>
+          <option value="1d">1D</option>
+          <option value="2d">2D freeform</option>
+        </select>
+        {paramSelect(b.param, (v) => onChange({ ...b, param: v }))}
+        {b.type === '2d' && paramSelect(b.paramY ?? '', (v) => onChange({ ...b, paramY: v }))}
+        <button className="rs-mini" title="Add motion" onClick={() => onChange({ ...b, motions: [...b.motions, { clip: clips[0] ?? '', threshold: (b.motions.at(-1)?.threshold ?? 0) + 1, x: 0, y: 0 }] })}>
+          <Icons.Plus size={11} />
+        </button>
+      </div>
+      {b.motions.map((m, k) => (
+        <div key={k} className="rs-fsm-row">
+          <input className="rs-text" list="rs-clips" defaultValue={m.clip} key={`${k}:${m.clip}`} onBlur={(e) => e.target.value !== m.clip && setMotion(k, { clip: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+          {b.type === '1d' ? (
+            <NumberInput value={m.threshold ?? 0} step={0.1} onChange={(v) => setMotion(k, { threshold: v })} />
+          ) : (
+            <>
+              <NumberInput value={m.x ?? 0} step={0.1} onChange={(v) => setMotion(k, { x: v })} />
+              <NumberInput value={m.y ?? 0} step={0.1} onChange={(v) => setMotion(k, { y: v })} />
+            </>
+          )}
+          <button className="rs-mini" title="Remove motion" disabled={b.motions.length < 2} onClick={() => onChange({ ...b, motions: b.motions.filter((_, j) => j !== k) })}>
+            <Icons.Trash size={11} />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

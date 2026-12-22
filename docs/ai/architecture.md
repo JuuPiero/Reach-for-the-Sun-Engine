@@ -109,6 +109,11 @@ conditions on parameters (`conditionsMet`), triggers consumed when used and clea
 loaded by `Assets.loadFsm` (normalized, shared, preloaded with scenes). Renderer side: `BabylonBackend.syncMotion`. Editor: Motion
 `updateInEdit` is ticked by the Runtime view in edit mode (restart when the fsm / clip field changes); FsmEditor (Inspector) edits
 parameters / states (renames follow into transitions / initial) / transitions / conditions.
+Blend trees (milestone 23): `FsmState.blend = { type: 1d | 2d, param, paramY?, motions: [{ clip, threshold | x, y }] }`; Motion
+plays *slots* (one per state: clip or blend, normalized time, fade weight) and flattens them into `layers` every tick
+(`output`: one entry per clip, weights = fade × `blendWeights`, a clip in both fading states adds its weights). A blend slot advances
+by dt / (weighted mean of its clip lengths) so clips stay in step; exit times use the same normalized time. The renderer is
+unchanged (one AnimationGroup per clip, weight + frame from `layers`). FsmEditor: BT toggles a blend, `BlendEditor` rows.
 
 ## 7. Gameplay services (milestone 3)
 - **Scene switching** (`SceneManager.ts`): `SceneManager._setHost({ load })` is installed by the host — `Player` (game: the load is

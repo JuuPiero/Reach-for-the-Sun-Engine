@@ -1,14 +1,15 @@
 import { Application } from '../Application';
 import { Assets } from '../assets';
 import { Component } from '../GameObject';
-import { conditionsMet, type FsmParameter, type FsmState, type MotionFsmData } from '../MotionFsm';
+import { blendWeights, conditionsMet, type FsmBlend, type FsmParameter, type FsmState, type MotionFsmData } from '../MotionFsm';
 import { field, Types } from '../reflection';
 
 /**
  * Motion — plays the animation clips of the model drawn by a Mesh component on the same GameObject (RE's motion component).
  * With a MotionFsm (`.fsm.json`) the state machine picks the clip from parameters (`setFloat('speed', 3)`, `setTrigger('jump')`);
- * without one it plays `clip`. Cross-fades blend the outgoing clip out over `crossFade` seconds. The renderer samples the clips
- * at the times / weights computed here (`layers`) and reports the model's clips back (`_setClips`).
+ * a state may be a **blend tree** (1D by one parameter, 2D by two) mixing several clips in step. Without an FSM it plays `clip`.
+ * Cross-fades blend the outgoing state out over `crossFade` seconds. The renderer samples the clips at the times / weights
+ * computed here (`layers`, one entry per clip) and reports the model's clips back (`_setClips`).
  * Runs in play mode; `updateInEdit` also animates it in the editor.
  */
 export interface MotionLayer {
@@ -17,6 +18,17 @@ export interface MotionLayer {
   weight: number;
   speed: number;
   loop: boolean;
+}
+
+/** A playing state (one clip or a blend tree) with its own normalized time. */
+interface MotionSlot {
+  clip: string;
+  blend: FsmBlend | null;
+  /** Normalized time (0..1 per loop). */
+  nt: number;
+  speed: number;
+  loop: boolean;
+  weight: number;
 }
 
 export class Motion extends Component {
@@ -34,8 +46,9 @@ export class Motion extends Component {
   /** @internal editor preview bookkeeping (restart when the FSM / clip field changes). */
   _editPreviewFsm: string | null = null;
   /** @internal */ _editPreviewClip: string | null = null;
-  /** Active clips, oldest first (the last one is the current clip). */
+  /** Clips to draw this frame with their times and weights (outgoing state first, current state last; one entry per clip). */
   readonly layers: MotionLayer[] = [];
+  private readonly _slots: MotionSlot[] = [];
   private _fadeTime = 0;
   private _fadeDuration = 0;
   private _clipLengths = new Map<string, number>();
@@ -45,7 +58,8 @@ export class Motion extends Component {
   private _state: FsmState | null = null;
   private _fsmData: MotionFsmData | null = null;
   private _fsmPath = '';
-  private _stateTime = 0;
+  /** Time in the current state in its lengths (unwrapped: exitTime 1 on a looping state = one full loop). */
+  private _stateNorm = 0;
 
   /** Clip names of the model (filled by the renderer once the model is loaded). */
   get clipNames(): string[] {
@@ -63,16 +77,24 @@ export class Motion extends Component {
   get state(): string {
     return this._state?.name ?? '';
   }
-  /** Current clip. */
+  /** Current clip (the strongest clip of the current state). */
   get currentClip(): string {
-    return this.layers[this.layers.length - 1]?.clip ?? '';
+    const s = this._slots[this._slots.length - 1];
+    if (!s) return '';
+    if (!s.blend) return s.clip;
+    let best = '';
+    let bw = -1;
+    for (const [c, w] of this.weightsOf(s)) if (w > bw) ((best = c), (bw = w));
+    return best;
   }
-  /** Normalized time of the current clip (0..1 per loop; > 1 when a non-looping clip ended). */
+  /** Normalized time of the current state (0..1 per loop; 1 when a non-looping state ended). */
   get normalizedTime(): number {
-    const l = this.layers[this.layers.length - 1];
-    if (!l) return 0;
-    const len = this.clipLength(l.clip) || 1;
-    return l.time / len;
+    return this._slots[this._slots.length - 1]?.nt ?? 0;
+  }
+  /** Blend weights of the current state's clips (a single clip = weight 1). */
+  get blendWeights(): Map<string, number> {
+    const s = this._slots[this._slots.length - 1];
+    return s ? new Map(this.weightsOf(s)) : new Map();
   }
 
   setFloat(name: string, v: number): void {
@@ -97,20 +119,24 @@ export class Motion extends Component {
 
   /** Plays a clip, fading from what plays now. */
   play(clip: string, fade = this.crossFade, opts: { speed?: number; loop?: boolean } = {}): void {
-    const layer: MotionLayer = { clip, time: 0, weight: 1, speed: opts.speed ?? 1, loop: opts.loop ?? this.loop };
-    if (fade <= 0 || !this.layers.length) {
-      this.layers.length = 0;
-      this.layers.push(layer);
+    this.playSlot({ clip, blend: null, nt: 0, speed: opts.speed ?? 1, loop: opts.loop ?? this.loop, weight: 1 }, fade);
+  }
+
+  private playSlot(slot: MotionSlot, fade: number): void {
+    if (fade <= 0 || !this._slots.length) {
+      this._slots.length = 0;
+      this._slots.push(slot);
       this._fadeDuration = 0;
-      return;
+    } else {
+      // keep only the current state as the one fading out
+      const cur = this._slots[this._slots.length - 1];
+      this._slots.length = 0;
+      this._slots.push(cur, slot);
+      slot.weight = 0;
+      this._fadeTime = 0;
+      this._fadeDuration = fade;
     }
-    // keep only the current clip as the one fading out
-    const cur = this.layers[this.layers.length - 1];
-    this.layers.length = 0;
-    this.layers.push(cur, layer);
-    layer.weight = 0;
-    this._fadeTime = 0;
-    this._fadeDuration = fade;
+    this.output();
   }
 
   /** Jumps to an FSM state. */
@@ -118,8 +144,8 @@ export class Motion extends Component {
     const s = this._fsmData?.states.find((x) => x.name === name);
     if (!s) return;
     this._state = s;
-    this._stateTime = 0;
-    this.play(s.clip, fade, { speed: s.speed ?? 1, loop: s.loop ?? true });
+    this._stateNorm = 0;
+    this.playSlot({ clip: s.clip, blend: s.blend?.motions?.length ? s.blend : null, nt: 0, speed: s.speed ?? 1, loop: s.loop ?? true, weight: 1 }, fade);
   }
 
   start(): void {
@@ -128,6 +154,7 @@ export class Motion extends Component {
 
   /** Back to the initial state / clip. */
   restart(): void {
+    this._slots.length = 0;
     this.layers.length = 0;
     this._state = null;
     this._fsmData = null;
@@ -154,6 +181,18 @@ export class Motion extends Component {
     this.tick(Application.deltaTime);
   }
 
+  /** Clip weights of a slot (blend trees read the parameters now). */
+  private weightsOf(s: MotionSlot): [string, number][] {
+    return s.blend ? blendWeights(s.blend, (p) => this.getFloat(p)) : [[s.clip, 1]];
+  }
+  /** Length of a slot in seconds (blend trees: the weighted mean of their clips, so all clips stay in step). */
+  private slotLength(s: MotionSlot): number {
+    if (!s.blend) return this.clipLength(s.clip);
+    let len = 0;
+    for (const [c, w] of this.weightsOf(s)) len += w * this.clipLength(c);
+    return len;
+  }
+
   /** Advances by `dt` seconds (play mode: every frame; editor: `updateInEdit`). */
   tick(dt: number): void {
     // an FSM assigned / loaded / edited after start (keeps the current state when it still exists)
@@ -171,25 +210,46 @@ export class Motion extends Component {
       this._fsmData = null;
       this._state = null;
     }
-    if (!this.layers.length && !this._fsmData && this.clip && this.playOnStart) this.play(this.clip, 0);
+    if (!this._slots.length && !this._fsmData && this.clip && this.playOnStart) this.play(this.clip, 0);
     const k = dt * this.speed;
-    for (const l of this.layers) {
-      l.time += k * l.speed;
-      const len = this.clipLength(l.clip);
-      if (len > 0) l.time = l.loop ? l.time % len : Math.min(l.time, len);
+    for (const s of this._slots) {
+      const len = this.slotLength(s);
+      if (len <= 0) continue;
+      s.nt += (k * s.speed) / len;
+      s.nt = s.loop ? s.nt % 1 : Math.min(s.nt, 1);
     }
-    if (this._fadeDuration > 0 && this.layers.length > 1) {
+    if (this._fadeDuration > 0 && this._slots.length > 1) {
       this._fadeTime += dt;
       const w = Math.min(1, this._fadeTime / this._fadeDuration);
-      this.layers[this.layers.length - 1].weight = w;
-      this.layers[0].weight = 1 - w;
+      this._slots[this._slots.length - 1].weight = w;
+      this._slots[0].weight = 1 - w;
       if (w >= 1) {
-        this.layers.splice(0, this.layers.length - 1);
+        this._slots.splice(0, this._slots.length - 1);
         this._fadeDuration = 0;
       }
     }
-    this._stateTime += k;
+    const cur = this._slots[this._slots.length - 1];
+    if (cur) {
+      const len = this.slotLength(cur) || 1;
+      this._stateNorm += (k * cur.speed) / len;
+    }
     this.evaluateFsm();
+    this.output();
+  }
+
+  /** Slots → `layers` (one entry per clip; a clip in both states adds its weights, the stronger one gives the time). */
+  private output(): void {
+    this.layers.length = 0;
+    for (const s of this._slots)
+      for (const [clip, bw] of this.weightsOf(s)) {
+        const weight = s.weight * bw;
+        const time = s.nt * this.clipLength(clip);
+        const have = this.layers.find((l) => l.clip === clip);
+        if (have) {
+          if (weight > have.weight) ((have.time = time), (have.speed = s.speed), (have.loop = s.loop));
+          have.weight += weight;
+        } else this.layers.push({ clip, time, weight, speed: s.speed, loop: s.loop });
+      }
   }
 
   private evaluateFsm(): void {
@@ -199,8 +259,7 @@ export class Motion extends Component {
       this._triggers.clear();
       return;
     }
-    // time in the state in clip lengths (not wrapped: exitTime 1 on a looping clip = one full loop)
-    const stateNorm = (this._stateTime * (cur.speed ?? 1)) / (this.clipLength(cur.clip) || 1);
+    const stateNorm = this._stateNorm;
     for (const t of d.transitions) {
       if (t.from !== '*' && t.from !== cur.name) continue;
       if (t.to === cur.name && t.from === '*') continue;

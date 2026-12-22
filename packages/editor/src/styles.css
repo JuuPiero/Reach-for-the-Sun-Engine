@@ -290,12 +290,15 @@ button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .rs-fsm-row.initial > .rs-text:first-child { border-color: #3fc46b; }
 .rs-fsm-cols span { flex: 1; color: var(--dim); font-size: 10px; }
 .rs-fsm-cols span:nth-child(3) { flex: none; width: 58px; }
-.rs-fsm-cols span:nth-child(4), .rs-fsm-cols span:nth-child(5) { flex: none; width: 22px; }
+.rs-fsm-cols span:nth-child(4), .rs-fsm-cols span:nth-child(5), .rs-fsm-cols span:nth-child(6) { flex: none; width: 22px; }
 .rs-fsm-tr { margin: 4px 6px; padding: 2px 0 6px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 3px; }
 .rs-fsm-arrow { color: var(--dim); }
 .rs-fsm-cond { padding-left: 18px; }
 .rs-fsm-add { margin: 2px 0 0 18px !important; }
 .rs-fsm .rs-hint input { vertical-align: middle; }
+.rs-fsm-blend { margin: 4px 6px; padding: 2px 0 6px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 3px; }
+.rs-fsm-blend > .rs-fsm-row:first-child > span { flex: 1; color: var(--accent); font-size: 10px; }
+.rs-mini.on { color: var(--accent); }
 
 /* ---- RE-style dark + blue polish (overrides above) ---- */
 .rs-menubar { background: #0a0a0b; }

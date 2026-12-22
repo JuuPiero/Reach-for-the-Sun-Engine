@@ -116,6 +116,9 @@ Tên cũ vẫn dùng được (script cũ không phải sửa); file scene / pre
 
 - **Skinned mesh**: model glTF / GLB có skin (xương) chạy trực tiếp — Motion điều khiển các clip của nó như model thường (cross-fade,
   FSM). Demo: xúc tu `Assets/Models/Tentacle.glb` (4 xương, clip Idle / Wiggle, tạo bằng `scripts/gen-skinned.mjs`) trong folder Gimmick.
+- **Blend tree** (nút **BT** cạnh mỗi state trong editor FSM): state trộn nhiều clip cùng nhịp theo tham số float — **1D** (mỗi clip
+  một ngưỡng, ví dụ Idle 0 / Walk 2 / Run 6 theo `speed`) hoặc **2D freeform** (mỗi clip một điểm x / y theo hai tham số, ví dụ đi
+  tiến / lùi / ngang). Thời gian các clip được chuẩn hoá nên bước chân khớp nhau; `motion.blendWeights` cho trọng số hiện tại.
 
 ## Animation clip (cửa sổ Animation)
 

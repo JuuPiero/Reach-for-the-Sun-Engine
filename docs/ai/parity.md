@@ -55,7 +55,7 @@ packages (netcode, ECS, Spine, visual scripting).
 ## Animation
 - [x] Model clips driven by Motion, Motion FSM (`.fsm.json`) with parameters / transitions / conditions, FSM editor
 - [~] Property animation clips (`.anim.json`, Animation component) + Animation window (dope sheet, record, preview, events, asset undo) — no curve editor / tangent handles yet
-- [ ] Animator-controller-like layers / blend trees / avatar masks
+- [~] Animator-controller-like: blend-tree states (1D thresholds, 2D freeform) in Motion FSMs + FSM editor; no FSM layers / avatar masks yet
 - [ ] Animancer-style code playback API
 
 ## Physics
