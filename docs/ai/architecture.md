@@ -382,3 +382,11 @@ mouse events, so real clicks never reached `Input` in the editor's Runtime view 
   drawn while the shader text loads or when it has errors. Build plan: a shipped `.shader` needs `shaders` (and ships the
   `Assets/...` paths in it); scripts naming `Shader.setGlobal*` or `.shader` too.
 - Inspector: `ShaderProperties` section on Material assets with a shader; Asset Browser Create ▸ Shader (`editor.createShader`).
+
+## 15. Editor menu items (milestone 25)
+core EditorMenu.ts: `@menuItem(path, opts)` on a static method records `{ path, owner, method }` (same path = replaced: live reload);
+`syncScripts` hands every exported function of the script modules to `EditorMenu._setExports`, and `Items` lists only items whose
+owner is one of them (deleted / replaced classes disappear). App.tsx merges them into the menu bar at render (`scriptMenuItems`:
+path parts → submenus; a top part matching an existing menu appends after a separator, else a new menu before Help);
+`editor.runMenuItem` fills `EditorContext` (scene, selected objects, selected asset), records one scene undo step in edit mode,
+awaits the method, then `changed(true)`. Game builds ship such scripts only when their classes are used, like any script.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Assets, Camera, Mesh, Types, type Component } from '@rs/core';
+import { Assets, Camera, EditorMenu, Mesh, Types, type Component, type MenuItemInfo } from '@rs/core';
 import { editor, type CreateKind, type RenderMode } from '../editor/Editor';
 import { AssetBrowser } from './AssetBrowser';
 import { Console } from './Console';
@@ -194,6 +194,16 @@ export function App() {
     },
     { label: 'Help', items: () => [{ label: 'RS Engine 0.1 — RE-style editor on Babylon.js', disabled: true }, { label: 'User guide: README.md of the engine', disabled: true }] },
   ];
+  // script menu items (@menuItem in project scripts): appended to the menu of the same name, else a new menu before Help
+  const scriptTops = [...new Set(EditorMenu.Items.map((i) => i.path.split('/')[0]))];
+  for (const top of scriptTops) {
+    const build = (): MenuItem[] => scriptMenuItems(EditorMenu.Items.filter((i) => i.path.split('/')[0] === top), 1);
+    const have = menus.find((m) => m.label === top);
+    if (have) {
+      const base = have.items;
+      have.items = () => [...base(), { separator: true }, ...build()];
+    } else menus.splice(menus.length - 1, 0, { label: top, items: build });
+  }
 
   return (
     <div className={`rs-app mode-${editor.mode}`}>
@@ -685,4 +695,23 @@ function MacroShelf() {
       )}
     </div>
   );
+}
+
+/** Menu entries of script menu items below a path depth (sub-paths become submenus). */
+function scriptMenuItems(list: MenuItemInfo[], depth: number): MenuItem[] {
+  const out: MenuItem[] = [];
+  const subs = new Map<string, MenuItemInfo[]>();
+  for (const it of list) {
+    const parts = it.path.split('/');
+    if (parts.length > depth + 1) {
+      const k = parts[depth];
+      if (!subs.has(k)) {
+        subs.set(k, []);
+        out.push({ label: k, submenu: [] });
+      }
+      subs.get(k)!.push(it);
+    } else out.push({ label: parts[depth] ?? it.path, shortcut: it.shortcut, disabled: !EditorMenu.enabled(it), action: () => void editor.runMenuItem(it) });
+  }
+  for (const m of out) if (m.submenu && m.label) m.submenu = scriptMenuItems(subs.get(m.label)!, depth + 1);
+  return out;
 }

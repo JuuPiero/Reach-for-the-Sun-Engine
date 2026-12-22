@@ -397,6 +397,25 @@ export class Draggable extends Behavior {
 }
 ```
 
+## Mở rộng editor bằng script (menu)
+Hàm static có `@menuItem('Tools/Level/Spawn Ring')` trong một class export của script dự án thành mục trên thanh menu (phần đầu
+đường dẫn là menu; trùng tên menu có sẵn thì thêm vào cuối menu đó). Mục chạy trên scene đang mở như **một bước Undo**;
+`EditorContext.Scene`, `EditorContext.Selection` (object đang chọn), `EditorContext.SelectedAsset` cho biết ngữ cảnh.
+Tuỳ chọn: `{ priority, validate: 'tênHàmStatic', shortcut }` (`validate` trả `false` thì mục bị mờ). Script chỉ chứa công cụ editor
+không bị đóng gói vào game.
+
+```ts
+export class LevelTools {
+  @menuItem('Tools/Rename Selection', { validate: 'hasSelection' })
+  static rename(): void {
+    for (const g of EditorContext.Selection) g.Name += '_Tool';
+  }
+  static hasSelection(): boolean {
+    return EditorContext.Selection.length > 0;
+  }
+}
+```
+
 ## Shader tự viết (`.shader`)
 AssetBrowser ▸ Create ▸ **Shader** tạo file mẫu. Định dạng: khối `@properties` (mỗi dòng `float|color|vector|texture tên = mặc định`,
 thêm `// range 0 10` để có thanh trượt), `@vertex` (không bắt buộc — mặc định cho sẵn `vUV`, `vNormalW`, `vPositionW`) và

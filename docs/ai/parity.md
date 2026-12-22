@@ -25,7 +25,7 @@ packages (netcode, ECS, Spine, visual scripting).
 - [x] Live script reload keeping data, MissingComponent kept on load
 - [x] Resources-like loading by name (`Resources.load / loadAll`, `Assets/Resources/` always ships), `Assets.load(path)` by kind
 - [x] Text / JSON / binary assets (`Assets.loadText / loadJson / loadBytes`, text files load as strings)
-- [ ] Editor scripting API (menu items, custom windows, IMGUI)
+- [~] Editor scripting API: `@menuItem` static methods of project scripts (menu bar, submenus, validate, priority, one undo step, `EditorContext`); no custom windows / IMGUI yet
 - [~] `.rspackage` export (with dependencies) / import; engine packages are workspace packages (@rs/navigation, @rs/gameplay) — no npm package manager window yet
 - [ ] C# / visual scripting
 

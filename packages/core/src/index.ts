@@ -37,5 +37,6 @@ export * from './MouseEvents';
 export * from './Gizmos';
 export * from './SaveData';
 export * from './ProjectSettings';
+export * from './EditorMenu';
 export * from './scripts';
 export * from './sceneLoader';

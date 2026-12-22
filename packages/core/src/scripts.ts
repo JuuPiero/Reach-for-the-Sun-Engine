@@ -1,6 +1,7 @@
 import { Behavior, Component } from './GameObject';
 import { Types, typeOptionsOf } from './reflection';
 import { UserData } from './UserData';
+import { EditorMenu } from './EditorMenu';
 
 /**
  * Project scripts: every exported Component (Behavior) / UserData subclass of a script module registers under its EXPORT name
@@ -32,6 +33,9 @@ export function registerScriptModule(path: string, mod: Record<string, unknown>)
 export function syncScripts(mods: Record<string, Record<string, unknown>>): void {
   for (const path of [...byScript.keys()]) if (!(path in mods)) byScript.delete(path);
   for (const [path, mod] of Object.entries(mods)) registerScriptModule(path, mod);
+  const classes: Function[] = [];
+  for (const mod of Object.values(mods)) for (const v of Object.values(mod)) if (typeof v === 'function') classes.push(v as Function);
+  EditorMenu._setExports(classes);
 }
 
 export function scriptTypes(path: string): readonly string[] {

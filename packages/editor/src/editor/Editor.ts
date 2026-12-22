@@ -1,5 +1,8 @@
 import * as RSCore from '@rs/core';
 import {
+  EditorContext,
+  EditorMenu,
+  type MenuItemInfo,
   Resources,
   AmbientLight,
   Application,
@@ -1050,6 +1053,21 @@ export class ${finalName} extends Behavior {
     await api.write(p, src);
     await this.refreshFiles();
     return p;
+  }
+
+  /** Runs a script's `@menuItem` (one undo step in edit mode; the scene is marked changed afterwards). */
+  async runMenuItem(item: MenuItemInfo): Promise<void> {
+    EditorContext.Scene = this.scene;
+    EditorContext.Selection = this.selectedObjects;
+    EditorContext.SelectedAsset = this.selectedAsset;
+    if (this.mode === 'edit') this.recordUndo(item.path.slice(item.path.lastIndexOf('/') + 1));
+    try {
+      await EditorMenu.run(item);
+    } catch (e) {
+      Debug.exception(e);
+    }
+    this.changed(true);
+    this.emit('inspector');
   }
 
   /** A new custom shader file (`.shader`, core Shader.ts format) with a lit, tinted, scrolling-texture example. */
