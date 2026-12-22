@@ -160,6 +160,8 @@ export function makeBuildPlan(root: string, opts: { scenes?: string[] } = {}): B
 
   for (const s of scenes) ship(s, 'Build Settings scene');
   for (const inc of build.include ?? []) shipPattern(inc.replace(/\\/g, '/'), 'build.include');
+  // Assets/Resources/ always ships (Resources.load by name: nothing references those files by path)
+  for (const f of all) if (f.startsWith('Assets/Resources/') && !f.endsWith('.ts')) ship(f, 'Resources folder');
   if (!stripUnused) for (const f of all) (f.endsWith('.ts') ? useScript(f, 'stripUnused: false') : ship(f, 'stripUnused: false'));
 
   // component data → modules (fields missing from the file = class defaults)

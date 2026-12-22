@@ -12,6 +12,7 @@ export * from './Material';
 export * from './Graphics';
 export * from './Prefab';
 export * from './assets';
+export * from './Resources';
 export * from './serialization';
 export * from './Physics';
 export * from './components/render';

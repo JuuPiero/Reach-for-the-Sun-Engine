@@ -1,8 +1,8 @@
 // Entry of a packaged game: registers the project's scripts, then plays the start scene on <canvas id="rs-canvas">.
 //   ?scene=Assets/Scenes/Other.scn.json   start on another scene
 import 'virtual:rs/scripts';
-import { project } from 'virtual:rs/project';
-import { Application, Assets, Physics, ProjectSettings } from '@rs/core';
+import { project, resources } from 'virtual:rs/project';
+import { Application, Assets, Physics, ProjectSettings, Resources } from '@rs/core';
 // optional engine modules of this build (render modules, UI overlay): a side-effect import, esbuild drops unused named imports
 import 'virtual:rs/modules';
 import { modules } from 'virtual:rs/modules';
@@ -22,6 +22,7 @@ if (embedded) {
   Assets.resolver = (p) => urls.get(p) ?? null;
 }
 ProjectSettings.apply(project);
+Resources._setPaths(resources);
 const canvas = document.getElementById('rs-canvas') as HTMLCanvasElement;
 const player = new Player(canvas, project.name);
 const scene = new URLSearchParams(location.search).get('scene') ?? project.startScene;

@@ -70,6 +70,7 @@ engine (`import * as rs from '@rs/core'` → `rs.GameObject`, `rs.Transform`…)
 | `folder.activate()` / `deactivate()`, `folder.find('A/B')`, `folder.Children`, `folder.GameObjects` | `active = …`, `findFolder`, `folders`, `gameObjects` |
 | `SceneManager.CurrentScene`, `loadScene`, `loadSceneAdditive`, `unloadSceneAdditive` | `active`, `load`, `loadAdditive`, `unloadAdditive` |
 | `Application.DeltaTime`, `UnscaledDeltaTime`, `UpTime`, `FrameCount`, `TimeScale` | `deltaTime`, `unscaledDeltaTime`, `time`, `frameCount`, `timeScale` |
+| `this.DestroySignal`, `Resources.load(name)`, `Assets.load(path)` | (mới) |
 
 Tên cũ vẫn dùng được (script cũ không phải sửa); file scene / prefab / UserData không đổi. Bảng đầy đủ: `docs/ai/naming.md`.
 
@@ -445,6 +446,19 @@ chỉ có camera + đèn + hộp: 9 file / 1,22 MB (không Rapier, không loader
 (JS gộp một khối, mọi asset được ship nhúng base64 → blob URL lúc chạy, WASM của Rapier nằm sẵn trong JS) — mở trực tiếp bằng
 `file://`, gửi cho mạng quảng cáo playable. Vẫn áp dụng việc bỏ thứ không dùng (Showcase: 5,7 MB vì có vật lý; scene không vật lý
 ~1,5 MB).
+
+## Tải tài nguyên theo tên (Resources), file text / binary
+- Mọi file trong `Assets/Resources/` luôn được đóng gói khi build (không cần scene nào tham chiếu). Trong script:
+  `await Resources.load('Enemies/Bat')` → prefab `Assets/Resources/Enemies/Bat.pfb.json` (có thể bỏ đuôi file),
+  `Resources.loadAll('Enemies')` → mọi tài nguyên trong thư mục, `Resources.Paths` → danh sách đường dẫn.
+- Kết quả theo loại file: prefab → `Prefab`, UserData → bản dùng chung, `.json` → object, `.txt` / `.csv` / `.md` / `.xml` →
+  chuỗi, `.bytes` / `.bin` → `ArrayBuffer`, còn lại (ảnh, âm thanh, model) → đường dẫn (giá trị field nhận).
+- Theo đường dẫn: `Assets.load(path)` (cùng quy tắc), `Assets.loadText(path)`, `Assets.loadJson(path)`, `Assets.loadBytes(path)`.
+
+## Huỷ việc bất đồng bộ khi object bị huỷ
+`this.DestroySignal` là `AbortSignal` bị huỷ khi component bị huỷ (object bị destroy, gỡ component, hết scene):
+`await this.wait(2, this.DestroySignal)` ném lỗi `AbortError` nếu object bị huỷ trước; truyền cho `fetch(url, { signal })` cũng được.
+`onEnable` / `onDisable` giờ cũng chạy khi bật / tắt object (Update Self) hoặc folder (từ frame kế tiếp).
 
 ## Giữ object khi đổi scene
 

@@ -1,5 +1,6 @@
 import * as RSCore from '@rs/core';
 import {
+  Resources,
   AmbientLight,
   Application,
   Assets,
@@ -228,6 +229,7 @@ export class Editor {
 
   async refreshFiles(): Promise<void> {
     this.files = await api.files();
+    Resources._setPaths(this.files.filter((f) => !f.dir).map((f) => f.path));
     this.emit('files');
   }
 

@@ -116,7 +116,9 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
         const project = readProject(projectRoot);
         // games start on the start scene when it ships, else on the first Build Settings scene
         if (opts.mode === 'game' && opts.plan && !opts.plan.scenes.includes(project.startScene)) project.startScene = opts.plan.scenes[0];
-        return `export const project = ${JSON.stringify(project)};\nexport const projectRoot = ${JSON.stringify(opts.mode === 'editor' ? toPosix(projectRoot) : '')};`;
+        const files = opts.mode === 'game' && opts.plan ? opts.plan.files : listAssetFiles(projectRoot);
+        const resources = files.filter((x) => x.startsWith('Assets/Resources/') && !x.endsWith('.ts'));
+        return `export const project = ${JSON.stringify(project)};\nexport const projectRoot = ${JSON.stringify(opts.mode === 'editor' ? toPosix(projectRoot) : '')};\nexport const resources = ${JSON.stringify(resources)};`;
       }
       return null;
     },

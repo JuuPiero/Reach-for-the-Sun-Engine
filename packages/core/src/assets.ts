@@ -16,6 +16,9 @@ const userData = new Map<string, UserData>();
 const prefabs = new Map<string, Prefab>();
 const fsms = new Map<string, MotionFsmData>();
 const clips = new Map<string, AnimClipData>();
+const texts = new Map<string, Promise<string>>();
+/** Text-asset extensions (Assets.load returns their text). */
+export const TEXT_EXT = /\.(txt|csv|tsv|md|xml|yaml|yml)$/i;
 let readUserData: ((j: UserDataJson, path: string) => UserData | null) | null = null;
 
 export const ASSET_EXT = {
@@ -48,6 +51,46 @@ export const Assets = {
       p.catch(() => json.delete(path));
     }
     return p as Promise<T>;
+  },
+
+  /** Text file (TextAsset: `.txt`, `.csv`, `.json` as text…), cached. */
+  async loadText(path: string): Promise<string> {
+    let p = texts.get(path);
+    if (!p) {
+      p = fetch(Assets.url(path), { cache: 'no-cache' }).then((r) => {
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+        return r.text();
+      });
+      texts.set(path, p);
+      p.catch(() => texts.delete(path));
+    }
+    return p;
+  },
+  /** Binary file (`.bytes`, `.bin`…) as an ArrayBuffer (not cached: callers keep it). */
+  async loadBytes(path: string): Promise<ArrayBuffer> {
+    const r = await fetch(Assets.url(path), { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+    return r.arrayBuffer();
+  },
+  /**
+   * Loads any asset by its kind: prefab → Prefab, UserData → shared instance, Motion FSM / clip → data, other `.json` → parsed,
+   * text files → string, anything else (images, sounds, models, scenes) → the path itself (what fields hold). Null on errors.
+   */
+  async load(path: string): Promise<unknown> {
+    try {
+      if (path.endsWith(ASSET_EXT.prefab)) return await Assets.loadPrefab(path);
+      if (isUserDataPath(path)) return await Assets.loadUserData(path);
+      if (path.endsWith(ASSET_EXT.fsm)) return await Assets.loadFsm(path);
+      if (path.endsWith(ASSET_EXT.anim)) return await Assets.loadClip(path);
+      if (path.endsWith(ASSET_EXT.scene)) return path;
+      if (path.endsWith('.json')) return await Assets.loadJson(path);
+      if (TEXT_EXT.test(path)) return await Assets.loadText(path);
+      if (/\.(bytes|bin)$/i.test(path)) return await Assets.loadBytes(path);
+      return path;
+    } catch (e) {
+      Debug.error(`Assets.load ${path}: ${(e as Error).message}`);
+      return null;
+    }
   },
 
   /** Loads a UserData file (shared instance). */
@@ -95,6 +138,7 @@ export const Assets = {
   /** Reads a prefab file again and swaps its data in one step (instances never see it unloaded). */
   async reloadPrefab(path: string): Promise<Prefab | null> {
     json.delete(path);
+    texts.delete(path);
     try {
       const j = await Assets.loadJson<PrefabJson>(path);
       await Assets.preloadReferences(j);
@@ -172,6 +216,7 @@ export const Assets = {
   invalidate(path?: string): void {
     if (!path) {
       json.clear();
+      texts.clear();
       fsms.clear();
       clips.clear();
       userData.clear();
@@ -179,6 +224,7 @@ export const Assets = {
       return;
     }
     json.delete(path);
+    texts.delete(path);
     fsms.delete(path);
     clips.delete(path);
     userData.delete(path);

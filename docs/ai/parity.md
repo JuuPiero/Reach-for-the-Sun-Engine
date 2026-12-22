@@ -13,18 +13,18 @@ packages (netcode, ECS, Spine, visual scripting).
 - [x] GameObject / Component / Transform, Folders, update / draw flags, tags, layers (16)
 - [x] RE-style scripting names (PascalCase properties, camelCase methods, legacy aliases kept): docs/ai/naming.md
 - [x] Behavior lifecycle: awake / start / update / lateUpdate / fixedUpdate / onDestroy, exceptions to the Console
-- [~] onEnable / onDisable for component `enabled` changes, awake and destruction (not for object / folder activation)
+- [x] onEnable / onDisable for component `enabled` changes, object / folder activation (next frame), awake and destruction
 - [x] Fields: number / string / boolean / Vector3 / Color3 / enum / int / userdata / prefab / gameobject / asset, headers, ranges
 - [~] Array / list fields of every field type in the Inspector (no nested serializable structs yet)
 - [~] Inspector buttons (`TypeOptions.buttons`, `@button` on script methods), `visibleIf` / headers; no groups / custom drawers / custom inspectors yet
 - [x] UserData (≈ ScriptableObject) with create menu, shared instance per file
-- [x] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke`, coroutines (`startCoroutine` with generators) — no Awaitable with cancellation tokens
+- [x] Timers: `wait` / `invoke` / `invokeRepeating` / `cancelInvoke`, coroutines (`startCoroutine` with generators), `DestroySignal` + `wait(seconds, signal)` cancellation
 - [x] Tween (numbers / Vector3 / Color3 fields)
 - [~] Tween shortcuts (`Tween.move / rotate / scale / value`) + sequences (append / join / wait / call / loops); no tween component with edit preview
 - [x] SaveData (≈ PlayerPrefs, namespaced localStorage)
 - [x] Live script reload keeping data, MissingComponent kept on load
-- [ ] Resources-like loading by name (`Assets.load*` by path exists)
-- [ ] TextAsset / JSON / binary assets
+- [x] Resources-like loading by name (`Resources.load / loadAll`, `Assets/Resources/` always ships), `Assets.load(path)` by kind
+- [x] Text / JSON / binary assets (`Assets.loadText / loadJson / loadBytes`, text files load as strings)
 - [ ] Editor scripting API (menu items, custom windows, IMGUI)
 - [~] `.rspackage` export (with dependencies) / import; engine packages are workspace packages (@rs/navigation, @rs/gameplay) — no npm package manager window yet
 - [ ] C# / visual scripting

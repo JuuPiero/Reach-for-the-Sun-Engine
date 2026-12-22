@@ -177,8 +177,19 @@ export class Scene {
   /** @internal */ _tweens: Tween[] = [];
 
   /** Resolves after `seconds` of play time (`owner` destroyed first = never). */
-  wait(seconds: number, owner: object | null = null): Promise<void> {
-    return new Promise((resolve) => this._timers.push({ at: this.time + Math.max(0, seconds), resolve, owner, cancelled: false }));
+  wait(seconds: number, owner: object | null = null, signal?: AbortSignal): Promise<void> {
+    if (!signal) return new Promise((resolve) => this._timers.push({ at: this.time + Math.max(0, seconds), resolve, owner, cancelled: false }));
+    // with a signal: rejects with its reason (an AbortError) when it aborts first
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      const t: SceneTimer = { at: this.time + Math.max(0, seconds), resolve: () => (signal.removeEventListener('abort', onAbort), resolve()), owner, cancelled: false };
+      const onAbort = () => {
+        t.cancelled = true;
+        reject(signal.reason);
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      this._timers.push(t);
+    });
   }
   /** Bumped by structural changes (objects / folders added, removed, moved). */
   version = 0;
@@ -252,29 +263,51 @@ export class Scene {
 
   private _remove(go: GameObject): void {
     for (const d of [...go.selfAndDescendants()].reverse()) {
-      if (this.playing)
-        for (const c of d.components) {
-          if (c._awoken && c.enabled && c.onDisable) {
-            try {
-              c.onDisable();
-            } catch (e) {
-              Debug.exception(e, c);
-            }
-          }
-          if (c._awoken && c.onDestroy) {
-            try {
-              c.onDestroy();
-            } catch (e) {
-              Debug.exception(e, c);
-            }
-          }
-        }
+      if (this.playing) for (const c of d.components) this._destroyComponent(c);
       d._destroyed = true;
     }
     if (go.parent) go.transform.setParent(null);
     go._folder?.remove(go);
     go._scene = null;
     this.version++;
+  }
+
+  /** Lifecycle of a component going away in play: onDisable (when live), onDestroy (when awoken), DestroySignal aborted. */
+  private _destroyComponent(c: Component): void {
+    this._setLive(c, false);
+    if (c._awoken && c.onDestroy) this._call(c, c.onDestroy);
+    c._abortDestroy();
+  }
+
+  private _call(c: Component, f: () => void): void {
+    try {
+      f.call(c);
+    } catch (e) {
+      Debug.exception(e, c);
+    }
+  }
+
+  /**
+   * @internal onEnable / onDisable on changes of "live" = enabled and the object active in the hierarchy (component `enabled`,
+   * object update flags, folder activation). Component setters call it at once; activation changes are found at the start of
+   * every play frame (`_syncLive`).
+   */
+  _setLive(c: Component, live: boolean): void {
+    if (c._enableCalled === live || !c._awoken) return;
+    c._enableCalled = live;
+    const f = live ? c.onEnable : c.onDisable;
+    if (f) this._call(c, f);
+  }
+  private _syncLive(): void {
+    for (const g of this.allGameObjects()) {
+      if (g._destroyed) continue;
+      let active: boolean | null = null;
+      for (const c of g.components) {
+        if (!c._awoken) continue;
+        const want = c.enabled && (active ??= g.activeInHierarchy);
+        if (want !== c._enableCalled) this._setLive(c, want);
+      }
+    }
   }
 
   /** @internal */
@@ -285,20 +318,7 @@ export class Scene {
   }
   /** @internal */
   _componentRemoved(c: Component): void {
-    if (this.playing && c._awoken && c.enabled && c.onDisable) {
-      try {
-        c.onDisable();
-      } catch (e) {
-        Debug.exception(e, c);
-      }
-    }
-    if (this.playing && c._awoken && c.onDestroy) {
-      try {
-        c.onDestroy();
-      } catch (e) {
-        Debug.exception(e, c);
-      }
-    }
+    if (this.playing) this._destroyComponent(c);
     const i = this._toStart.indexOf(c);
     if (i >= 0) this._toStart.splice(i, 1);
   }
@@ -306,20 +326,8 @@ export class Scene {
   private _awake(c: Component): void {
     if (c._awoken) return;
     c._awoken = true;
-    if (c.awake) {
-      try {
-        c.awake();
-      } catch (e) {
-        Debug.exception(e, c);
-      }
-    }
-    if (c.enabled && c.onEnable) {
-      try {
-        c.onEnable();
-      } catch (e) {
-        Debug.exception(e, c);
-      }
-    }
+    if (c.awake) this._call(c, c.awake);
+    this._setLive(c, c.enabled && c.gameObject.activeInHierarchy);
   }
 
   /** Enters play mode: every component awakes, then starts on the first frame. */
@@ -342,26 +350,10 @@ export class Scene {
     return out;
   }
 
-  /** Leaves play mode (onDestroy of everything awoken). */
+  /** Leaves play mode (onDisable / onDestroy of everything awoken). */
   end(): void {
     if (!this.playing) return;
-    for (const g of this.allGameObjects())
-      for (const c of g.components) {
-        if (c._awoken && c.enabled && c.onDisable) {
-          try {
-            c.onDisable();
-          } catch (e) {
-            Debug.exception(e, c);
-          }
-        }
-        if (c._awoken && c.onDestroy) {
-          try {
-            c.onDestroy();
-          } catch (e) {
-            Debug.exception(e, c);
-          }
-        }
-      }
+    for (const g of this.allGameObjects()) for (const c of g.components) this._destroyComponent(c);
     this.playing = false;
     Debug._clearLines();
     this._toStart.length = 0;
@@ -381,6 +373,7 @@ export class Scene {
     Application._tick(dt);
     Input._beginFrame();
     Debug._beginFrame();
+    this._syncLive();
     const prof = Profiler.enabled;
     const deep = prof && Profiler.deep;
     const runs = (c: Component) => c.enabled && !c.gameObject._destroyed && c.gameObject.activeInHierarchy;

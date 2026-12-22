@@ -305,9 +305,21 @@ other components (axis messages only on value changes).
 - reflection `@button(label?)` method decorator + `getButtons(ctor)` (TypeOptions.buttons first); the Inspector draws them.
 
 ## 9l. onEnable / onDisable (milestone 19)
-`Component.enabled` is an accessor over `_enabled` (never serialized as a field: RESERVED): in play mode, after awake, a change calls
-onEnable / onDisable. `Scene._awake` calls onEnable after awake when enabled; component removal, object destruction and `Scene.end`
-call onDisable (when enabled) before onDestroy. Object activation (update / draw flags, folders) does not call them.
+"Live" = `enabled` and the object active in the hierarchy; `Component._enableCalled` remembers which of onEnable / onDisable ran
+last and `Scene._setLive(c, live)` calls the other one on a change. The `enabled` setter calls it at once (play mode, after awake);
+object update flags and folder activation are plain fields, so `Scene._syncLive()` compares every awoken component at the start of
+each play frame (before Start). `_awake` calls onEnable only for live components; removal / destruction / `Scene.end` go through
+`_destroyComponent` (onDisable when live, onDestroy when awoken, then `DestroySignal` aborted).
+
+## 9m. Resources, asset loading by kind, cancellation (milestone 21)
+- core Resources.ts: `Resources._setPaths(list)` (player: `resources` export of `virtual:rs/project` = plan files under
+  `Assets/Resources/`; editor: `refreshFiles`), `pathOf(name)` matches with or without the extension, `load` / `loadAll(folder)` go
+  through `Assets.load(path)` (prefab → Prefab, UserData, FSM / clip data, `.json` parsed, `TEXT_EXT` → string, `.bytes` / `.bin` →
+  ArrayBuffer, else the path). The build plan always ships `Assets/Resources/**` (not scripts), JSON there is followed as usual.
+- `Assets.loadText` (cached, invalidated with the JSON cache) / `loadBytes` (not cached).
+- `Component.DestroySignal` (lazy AbortController, aborted by `_destroyComponent`); `Scene.wait(seconds, owner, signal)` with a
+  signal rejects with `signal.reason` (AbortError) when it aborts first; without one the old behaviour stays (destroyed owner =
+  never settles).
 
 ## 10. Linked folders / additive scenes
 `Folder.scenePath` + `autoLoad`: the folder's content lives in another `.scn.json`. FolderJson `{ scene, autoLoad?, loaded? }`;

@@ -62,5 +62,7 @@ the engine's **own** namespace: `import * as rs from '@rs/core'` → `rs.GameObj
 | | `loadScene(path)` / `loadSceneAdditive(path)` / `unloadSceneAdditive(p)` | `load` / `loadAdditive` / `unloadAdditive` | |
 | | `dontDestroyOnLoad(go)` | (same) | |
 | Application | `DeltaTime` / `UnscaledDeltaTime` / `UpTime` / `FrameCount` / `TimeScale` | `deltaTime` / `unscaledDeltaTime` / `time` / `frameCount` / `timeScale` | |
+| Component | `DestroySignal` (AbortSignal) | — | new (M21) |
+| Resources / Assets | `Resources.load(name)` / `loadAll(folder)` / `Paths`, `Assets.load(path)` / `loadText` / `loadBytes` | — | new (M21) |
 
 Behaviors written against the old names keep compiling and running; mixing both in one script is fine.

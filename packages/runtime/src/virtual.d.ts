@@ -5,6 +5,8 @@ declare module 'virtual:rs/project' {
   export const project: import('@rs/core').ProjectSettingsJson & { name: string; startScene: string };
   /** Absolute project folder (editor only, '' in games). */
   export const projectRoot: string;
+  /** Files under Assets/Resources (Resources.load). */
+  export const resources: string[];
 }
 declare module 'virtual:rs/physics' {
   /** Loads the physics provider (no-op in games that don't use physics). */

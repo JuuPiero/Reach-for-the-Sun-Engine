@@ -260,18 +260,27 @@ export abstract class Component {
   set enabled(v: boolean) {
     if (v === this._enabled) return;
     this._enabled = v;
-    if (!this._awoken || !this.gameObject?.scene?.playing) return;
-    const f = v ? this.onEnable : this.onDisable;
-    if (typeof f === 'function') {
-      try {
-        f.call(this);
-      } catch (e) {
-        Debug.exception(e, this);
-      }
-    }
+    const s = this.gameObject?.scene;
+    if (!this._awoken || !s?.playing) return;
+    s._setLive(this, v && this.gameObject.activeInHierarchy);
   }
   /** @internal */ _started = false;
   /** @internal */ _awoken = false;
+  /** @internal onEnable was called last (enabled and its object active in the hierarchy), not onDisable. */ _enableCalled = false;
+  /** @internal */ _destroyCtl: AbortController | null = null;
+
+  /**
+   * Aborted when this component is destroyed (its object destroyed, the component removed, the scene ended): pass it to
+   * `wait(seconds, signal)` / `fetch` / tweens so async work stops with the object (≈ Unity's destroyCancellationToken).
+   */
+  get DestroySignal(): AbortSignal {
+    this._destroyCtl ??= new AbortController();
+    return this._destroyCtl.signal;
+  }
+  /** @internal the scene destroyed this component. */
+  _abortDestroy(): void {
+    this._destroyCtl?.abort(new DOMException('Component destroyed', 'AbortError'));
+  }
 
   get transform(): Transform {
     return this.gameObject.transform;
@@ -297,9 +306,9 @@ export abstract class Component {
   }
 
   /** Resolves after `seconds` of play time (`await this.wait(1)`); never resolves if this object is destroyed first. */
-  wait(seconds: number): Promise<void> {
+  wait(seconds: number, signal?: AbortSignal): Promise<void> {
     const s = this.gameObject?.scene;
-    return s ? s.wait(seconds, this) : new Promise(() => {});
+    return s ? s.wait(seconds, this, signal) : new Promise(() => {});
   }
 
   /** Calls `fn` after `seconds` of play time (not if this object is destroyed first). */
