@@ -2,7 +2,9 @@
 // Components register themselves when this module loads: the editor always loads it, game builds only when the build plan finds
 // a navigation component in the shipped scenes or a script importing the package.
 import { Application, Color3, Component, Debug, field, Gizmos, Mesh, Quaternion, Types, Vector3, type GameObject, type Scene } from '@rs/core';
-import { DEFAULT_COSTS, NavMeshData, PathStatus, bakeNavMesh, closestEdge, findNodePath, nearestNode, pointOnNode, stringPull, walk, type BakeInput, type QueryFilter } from './navmeshCore';
+import { reviveNavMeshData, runBakeJob, type BakeJobInput, type BakeJobOutput } from './bakeJob';
+import { bakeInBackground } from './bakeWorker';
+import { DEFAULT_COSTS, NavMeshData, PathStatus, closestEdge, findNodePath, nearestNode, pointOnNode, stringPull, walk, type BakeInput, type QueryFilter } from './navmeshCore';
 
 export { NavMeshData, bakeNavMesh, PathStatus } from './navmeshCore';
 
@@ -204,7 +206,8 @@ export function collectBakeInput(objects: readonly GameObject[], useColliders: b
 // ---- components ----------------------------------------------------------------------------------------------------------
 
 /**
- * Bakes and holds a navigation mesh: Bake in the Inspector (saved with the scene) or `buildNavMesh()` at run time. Agents walk
+ * Bakes and holds a navigation mesh: Bake in the Inspector (saved with the scene), `await bakeAsync()` (in the background) or
+ * `buildNavMesh()` (at once: a big level hitches) at run time. Agents walk
  * on every enabled surface. Geometry = colliders (default) or Mesh primitives of the whole scene, or this object's children.
  */
 export class NavMeshSurface extends Component {
@@ -228,30 +231,53 @@ export class NavMeshSurface extends Component {
   /** @internal */ _data: NavMeshData | null = null;
   private _from = '';
   private _inst: Instance | null = null;
+  /** Bumped by everything that replaces the data: a background bake started before is out of date. */
+  private _bakeVersion = 0;
 
   get navMeshData(): NavMeshData | null {
     this.ensure();
     return this._data;
   }
 
-  /** Bakes now (editor button, or procedural levels at run time). Returns the node count. */
+  /** Bakes now (procedural levels at run time). Returns the node count. */
   bake(): number {
-    const scene = this.gameObject.scene as Scene | null;
-    const objs = this.childrenOnly ? [...this.gameObject.selfAndDescendants()] : (scene?.allGameObjects() ?? []);
-    const input = collectBakeInput(objs, this.useGeometry === 'Colliders', this.layerMask);
-    const data = bakeNavMesh(input, { cellSize: this.voxelSize, agentRadius: this.agentRadius, agentHeight: this.agentHeight, agentSlope: this.agentSlope, agentClimb: this.agentClimb, minRegionArea: this.minRegionArea });
-    this.bakedData = JSON.stringify(data.toJSON());
-    this._from = this.bakedData;
-    this._data = data;
-    this.register();
-    Debug.log(`NavMesh baked: ${data.nodeCount} cells (${(input.areas.length)} triangles)`);
-    return data.nodeCount;
+    return this.setBaked(runBakeJob(this.bakeJob()));
   }
   /** Run-time rebake (alias). */
   buildNavMesh(): number {
     return this.bake();
   }
+  /**
+   * Bakes the scene as it is now in a Web Worker: the game keeps running and agents walk on the present navmesh until the new one
+   * is there. A later bake (or `clear`) replaces it. Playable builds have no workers: they bake like `bake`. Resolves with the
+   * node count.
+   */
+  async bakeAsync(): Promise<number> {
+    const version = ++this._bakeVersion;
+    const out = await bakeInBackground(this.bakeJob());
+    return version === this._bakeVersion ? this.setBaked(out) : (this._data?.nodeCount ?? 0);
+  }
+
+  private bakeJob(): BakeJobInput {
+    const scene = this.gameObject.scene as Scene | null;
+    const objs = this.childrenOnly ? [...this.gameObject.selfAndDescendants()] : (scene?.allGameObjects() ?? []);
+    const input = collectBakeInput(objs, this.useGeometry === 'Colliders', this.layerMask);
+    return { input, settings: { cellSize: this.voxelSize, agentRadius: this.agentRadius, agentHeight: this.agentHeight, agentSlope: this.agentSlope, agentClimb: this.agentClimb, minRegionArea: this.minRegionArea } };
+  }
+  private setBaked(out: BakeJobOutput): number {
+    this._bakeVersion++;
+    const data = reviveNavMeshData(out.data);
+    // agents re-plan when the version changes
+    data.version = (this._data?.version ?? -1) + 1;
+    this.bakedData = out.json;
+    this._from = out.json;
+    this._data = data;
+    this.register();
+    Debug.log(`NavMesh baked: ${data.nodeCount} cells`);
+    return data.nodeCount;
+  }
   clear(): void {
+    this._bakeVersion++;
     this.bakedData = '';
     this._data = null;
     this._from = '';
@@ -293,6 +319,7 @@ export class NavMeshSurface extends Component {
     else this.unregister();
   }
   onDestroy(): void {
+    this._bakeVersion++;
     this.unregister();
   }
 
@@ -346,7 +373,9 @@ export class NavMeshObstacle extends Component {
     const hz = Math.abs(this.size.z * s.z) / 2;
     const active = this.enabled && this.carve && this.gameObject.activeInHierarchy;
     const sig = active ? `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)},${hx.toFixed(2)},${hz.toFixed(2)},${instances.length}` : '';
-    if (sig === this._sig) return;
+    // the same place, but on a navmesh baked since: carve that one
+    const stale = this._carved !== null && !instances.some((i) => i.data === this._carved!.data);
+    if (sig === this._sig && !stale) return;
     this._sig = sig;
     this.uncarve();
     if (!active) return;
@@ -517,7 +546,7 @@ export class NavMeshAgent extends Component {
   }
 }
 
-Types.register(NavMeshSurface, 'NavMeshSurface', 'component', { menu: 'Navigation/NavMesh Surface', single: true, buttons: [{ label: 'Bake', method: 'bake', tooltip: 'Bake the navmesh from the scene geometry' }, { label: 'Clear', method: 'clear' }] });
+Types.register(NavMeshSurface, 'NavMeshSurface', 'component', { menu: 'Navigation/NavMesh Surface', single: true, buttons: [{ label: 'Bake', method: 'bakeAsync', tooltip: 'Bake the navmesh from the scene geometry (in the background)' }, { label: 'Clear', method: 'clear' }] });
 Types.register(NavMeshAgent, 'NavMeshAgent', 'component', { menu: 'Navigation/NavMesh Agent', single: true });
 Types.register(NavMeshObstacle, 'NavMeshObstacle', 'component', { menu: 'Navigation/NavMesh Obstacle', single: true });
 Types.register(NavMeshModifier, 'NavMeshModifier', 'component', { menu: 'Navigation/NavMesh Modifier', single: true });

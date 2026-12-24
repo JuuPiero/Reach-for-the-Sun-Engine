@@ -163,7 +163,10 @@ component navigation hoặc script import gói):
 
 - **NavMeshSurface** (Macro Shelf ▸ Nav ▸ Surface): nút **Bake** trong Inspector nướng navmesh từ collider (mặc định) hoặc Mesh
   primitive của cả scene (hoặc chỉ con của object): Agent Radius / Height, Max Slope, Step Height, Voxel Size, Min Region Area;
-  dữ liệu lưu trong scene, Undo được; viền navmesh vẽ màu xanh lơ trong Runtime view. `buildNavMesh()` để nướng lúc chạy.
+  dữ liệu lưu trong scene, Undo được; viền navmesh vẽ màu xanh lơ trong Runtime view.
+  Nướng lúc chạy: `await surface.bakeAsync()` (ở nền trong Web Worker, game không khựng, agent vẫn đi trên navmesh cũ cho tới
+  khi có bản mới — nút **Bake** cũng dùng cách này) hoặc `buildNavMesh()` (nướng ngay). Bản build playable (một file HTML)
+  không chứa được worker nên `bakeAsync()` ở đó vẫn chạy trên luồng chính.
 - **NavMeshAgent**: `setDestination(p)` tìm đường (A* + kéo thẳng góc), tăng tốc / quay / phanh (Speed, Angular Speed,
   Acceleration, Stopping Distance, Auto Braking), giữ khoảng cách với agent khác, tự tìm đường lại khi navmesh đổi; `arrived`,
   `remainingDistance`, `path`, `warp(p)`, `resetPath()`, `isStopped`.

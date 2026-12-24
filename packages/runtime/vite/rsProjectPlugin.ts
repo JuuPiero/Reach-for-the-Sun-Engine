@@ -47,6 +47,9 @@ const MIME: Record<string, string> = {
   '.ts': 'text/plain; charset=utf-8',
 };
 
+/** `() => new Worker(new URL('./x.ts', import.meta.url), {…})`: a background job's worker file. */
+const WORKER_FACTORY_RE = /\(\)\s*=>\s*new Worker\(\s*new URL\(\s*(["'])[^"']+\1,\s*import\.meta\.url\s*\)\s*,\s*\{[^{}]*\}\s*\)/g;
+
 /**
  * The project side of every RS Engine Vite server / build:
  * - `virtual:rs/scripts` imports every project script and registers its exported Behaviors / UserData (`syncScripts`); it accepts
@@ -129,6 +132,8 @@ export function rsProjectPlugin(opts: RsProjectPluginOptions): Plugin {
     transform(code, id) {
       if (opts.mode !== 'game') return null;
       const file = id.split('?')[0].replace(/\\/g, '/');
+      // one HTML file holds no worker: the background job runs on its caller's thread (navigation/src/bakeWorker.ts)
+      if (opts.target === 'playable' && code.includes('new Worker(')) return { code: code.replace(WORKER_FACTORY_RE, 'null'), map: null };
       if (file.includes('/@babylonjs/core/')) return stripBabylonLazyChunks(code, file, opts.plan);
       if (opts.target === 'playable' || !/rapier3d-compat\/dist\/rapier\.mjs$/.test(file)) return null;
       // `x.toByteArray("<base64>").buffer` → the emitted file's URL (wasm-bindgen fetches a URL string)

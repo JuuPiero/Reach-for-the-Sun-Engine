@@ -24,7 +24,7 @@
   const bakeBtn = [...document.querySelectorAll('.rs-comp-buttons button')].find((b) => b.textContent === 'Bake');
   check('Inspector Bake button', !!bakeBtn);
   bakeBtn.click();
-  await wait(300);
+  await until(() => E.scene.findById(nav.id).getComponent('NavMeshSurface').bakedData.length > 100);
   const surf = E.scene.findById(nav.id).getComponent('NavMeshSurface');
   check('baked into the component (undo label)', surf.bakedData.length > 100 && E.undoLabels[0] === 'Bake', [surf.bakedData.length, E.undoLabels[0]]);
   check('navmesh gizmo drawn', await until(() => C.Gizmos._lines.length > 50), C.Gizmos._lines.length);

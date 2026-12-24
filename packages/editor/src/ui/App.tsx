@@ -554,7 +554,7 @@ const SHELVES: { name: string; items: ShelfItem[] }[] = [
       { label: 'Surface', icon: 'Grid', title: 'A NavMesh Surface object (press Bake in the Inspector)', action: () => { const g = editor.create('Empty'); g.name = 'NavMesh'; editor.addToSelection('NavMeshSurface'); } },
       { label: 'Agent', icon: 'Body', action: addComp('NavMeshAgent'), title: 'Add a NavMesh Agent to the selection' },
       { label: 'Obstacle', icon: 'Cube', action: addComp('NavMeshObstacle'), title: 'Add a NavMesh Obstacle (carves the navmesh) to the selection' },
-      { label: 'Bake All', icon: 'Refresh', title: 'Bake every NavMesh Surface of the scene', action: () => { const all = editor.scene.allGameObjects().flatMap((g) => g.components.filter((c) => Types.nameOf(c.constructor) === 'NavMeshSurface')); if (!all.length) return; editor.recordUndo('Bake NavMesh'); for (const c of all) (c as unknown as { bake: () => number }).bake(); editor.changed(); } },
+      { label: 'Bake All', icon: 'Refresh', title: 'Bake every NavMesh Surface of the scene', action: () => { const all = editor.scene.allGameObjects().flatMap((g) => g.components.filter((c) => Types.nameOf(c.constructor) === 'NavMeshSurface')); if (!all.length) return; editor.recordUndo('Bake NavMesh'); void Promise.all(all.map((c) => (c as unknown as { bakeAsync: () => Promise<number> }).bakeAsync())).then(() => editor.changed()); } },
     ],
   },
   {

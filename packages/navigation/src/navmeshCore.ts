@@ -234,7 +234,8 @@ export function bakeNavMesh(input: BakeInput, s: BakeSettings): NavMeshData {
   const W = d.width, D = d.depth;
 
   // 1. rasterize: surfaces per column (height, walkable area or 255 = solid / not walkable)
-  const spans: number[][] = Array.from({ length: W * D }, () => []);
+  const spans: number[][] = new Array(W * D);
+  for (let c = 0; c < spans.length; c++) spans[c] = [];
   const minUp = Math.cos((Math.min(89.9, Math.max(0, s.agentSlope)) * Math.PI) / 180);
   for (let t = 0; t < triCount; t++) {
     const o = t * 9;
@@ -276,20 +277,26 @@ export function bakeNavMesh(input: BakeInput, s: BakeSettings): NavMeshData {
 
   // 2. nodes: walkable surfaces with headroom (nothing in (h + eps, h + agentHeight))
   const colNodes: { y: number; area: number }[][] = new Array(W * D);
+  const idx: number[] = [];
   const eps = Math.min(0.05, s.agentClimb * 0.5 + 1e-3);
   for (let c = 0; c < W * D; c++) {
     const list = spans[c];
     const out: { y: number; area: number }[] = [];
-    // sort pairs by height
-    const idx = Array.from({ length: list.length / 2 }, (_, i) => i).sort((a, b) => list[a * 2] - list[b * 2]);
-    for (let k = 0; k < idx.length; k++) {
+    // sort pairs by height (stable insertion sort: a few surfaces per column, no closures in this loop)
+    const count = list.length / 2;
+    for (let i = 0; i < count; i++) {
+      let k = i;
+      for (; k > 0 && list[idx[k - 1] * 2] > list[i * 2]; k--) idx[k] = idx[k - 1];
+      idx[k] = i;
+    }
+    for (let k = 0; k < count; k++) {
       const h = list[idx[k] * 2];
       const tag = list[idx[k] * 2 + 1];
       if (tag >= 254) continue;
       // headroom: no surface in (h + eps, h + agentHeight), and no solid starting right at h
       // (the underside of a box standing on the floor: the floor under it is inside the box)
       let free = true;
-      for (let m = 0; m < idx.length && free; m++) {
+      for (let m = 0; m < count && free; m++) {
         if (m === k) continue;
         const hm = list[idx[m] * 2];
         const tm = list[idx[m] * 2 + 1];

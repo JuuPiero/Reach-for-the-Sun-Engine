@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Application, Collider, GameObject, Scene, Vector3, deserializeScene, serializeScene } from '@rs/core';
-import { NavMesh, NavMeshAgent, NavMeshObstacle, NavMeshPath, NavMeshSurface } from '@rs/navigation';
+import { NavMesh, NavMeshAgent, NavMeshData, NavMeshObstacle, NavMeshPath, NavMeshSurface } from '@rs/navigation';
+import { bakeBuffers, runBakeJob, type BakeJobInput } from '../src/bakeJob';
 
 function level(): { scene: Scene; surface: NavMeshSurface } {
   const scene = new Scene('nav');
@@ -74,4 +75,81 @@ test('navigation: an agent walks to its destination around the wall; a carving o
   scene.step(1 / 60);
   assert.equal(agent.path.status, 'PathComplete', 're-planned when the obstacle went away');
   scene.end();
+});
+
+test('navigation: baking in the background — the old navmesh answers meanwhile, late results are dropped, agents and carving follow', async () => {
+  const { scene, surface } = level();
+  surface.bake();
+  const expected = surface.bakedData;
+  const old = surface.navMeshData!;
+  // no worker (Node): the same bake on this thread
+  const p = surface.bakeAsync();
+  assert.equal(surface.navMeshData, old);
+  assert.equal(await p, old.nodeCount);
+  assert.notEqual(surface.navMeshData, old);
+  assert.equal(surface.bakedData, expected);
+
+  // a worker answering when the test says so
+  type Msg = { id: number; job: BakeJobInput };
+  const g = globalThis as unknown as { Worker?: unknown };
+  const posted: Msg[] = [];
+  let worker: { onmessage?: (e: unknown) => void; onerror?: (e: unknown) => void } = {};
+  g.Worker = class {
+    constructor() {
+      worker = this as typeof worker;
+    }
+    postMessage(m: Msg) {
+      posted.push(structuredClone(m));
+    }
+    terminate() {}
+  };
+  const answer = (m: Msg) => {
+    const out = runBakeJob(m.job);
+    worker.onmessage!({ data: structuredClone({ id: m.id, out }, { transfer: bakeBuffers(out) }) });
+  };
+  try {
+    const first = surface.bakeAsync();
+    surface.voxelSize = 0.5;
+    const second = surface.bakeAsync();
+    answer(posted[1]);
+    await second;
+    const coarse = surface.navMeshData!;
+    assert.ok(coarse instanceof NavMeshData && Math.abs(coarse.cellSize - 0.5) < 1e-6);
+    answer(posted[0]);
+    await first;
+    assert.equal(surface.navMeshData, coarse, 'an older bake arriving late changes nothing');
+    surface.voxelSize = 0.25;
+    const third = surface.bakeAsync();
+    surface.clear();
+    answer(posted[2]);
+    await third;
+    assert.equal(surface.bakedData, '', 'cleared meanwhile');
+
+    // in play: an agent on its way re-plans, a standing obstacle carves the new navmesh too
+    surface.bake();
+    const a = new GameObject('Agent');
+    a.transform.localPosition.set(-3, 0, -3);
+    const agent = a.addComponent(NavMeshAgent);
+    scene.add(a);
+    const block = new GameObject('Block');
+    block.transform.localPosition.set(4.5, 1, 0);
+    block.addComponent(NavMeshObstacle).size.set(3.2, 2, 1);
+    scene.add(block);
+    Application._reset();
+    scene.begin();
+    scene.step(1 / 60);
+    agent.setDestination(new Vector3(-3, 0, 3));
+    assert.equal(agent.path.status, 'PathPartial');
+    const corners = agent.path.corners;
+    const fourth = surface.bakeAsync();
+    worker.onerror!({ preventDefault() {} }); // the worker dies: baked on this thread
+    await fourth;
+    scene.step(1 / 60);
+    scene.step(1 / 60);
+    assert.notEqual(agent.path.corners, corners, 're-planned');
+    assert.equal(agent.path.status, 'PathPartial', 'the obstacle carves the new navmesh');
+    scene.end();
+  } finally {
+    delete g.Worker;
+  }
 });

@@ -254,6 +254,12 @@ into a ring (`capacity`). Editor ProfilerWindow sets `enabled` while open and re
   hidden string field `bakedData`, decoded lazily by `ensure()`; registers in awake / update; `onDrawGizmos` draws cell boundary
   edges), NavMeshModifier, NavMeshObstacle (carving increments `data.blocked` + `version`; agents re-plan on version change),
   NavMeshAgent (corner following, braking v² = 2ad, separation, acceleration limit, surface raycast to stay on the mesh).
+- Background bakes: `NavMeshSurface.bakeAsync()` (Inspector Bake, shelf Bake All) collects on the page and runs `bakeJob.ts` in
+  `bake.worker.ts` through `bakeWorker.ts` (one worker, closed after 10 idle s; no worker / an error = the same function on the
+  calling thread). The worker imports only `navmeshCore.ts`, never `@rs/core`. The factory `() => new Worker(new URL(…))` is written
+  literally: Vite finds the file by it, playable builds replace it by null (rsProjectPlugin `WORKER_FACTORY_RE`). Results are
+  versioned (`_bakeVersion`: an older bake arriving late is dropped); new data continues the old `version` so agents re-plan, and
+  obstacles carve again when their data left the instances.
 - Wiring: alias `@rs/navigation` (rsProjectPlugin, tsconfig, tests use every packages/* automatically), the editor imports it in
   main.tsx, builds through the plan's `navigation` module (component types `NavMesh*`, scripts naming them or importing the package).
 - Generic Inspector buttons: `TypeOptions.buttons: [{ label, method }]` (one undo step, edit mode only).

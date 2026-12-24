@@ -504,8 +504,10 @@ function ComponentView({ c, others }: { c: Component; others: Component[] }) {
               onClick={() => {
                 editor.recordUndo(b.label);
                 const f = (c as unknown as Record<string, unknown>)[b.method];
-                if (typeof f === 'function') (f as () => void).call(c);
+                const r = typeof f === 'function' ? (f as () => unknown).call(c) : undefined;
                 editor.changed();
+                // work that ends later (a background bake): the scene changes then
+                if (r instanceof Promise) void r.then(() => editor.changed());
               }}
             >
               {b.label}
